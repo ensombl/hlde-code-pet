@@ -3,20 +3,20 @@ import { MAXIMUM_HAPPINESS, MAXIMUM_HEALTH, ageInDaysOf, moodOf, nextStageOf, st
 import { drawPet } from "./pet-renderer.js";
 
 const STATS_CSS = `
-.code-pet-stats{display:flex;flex-direction:column;gap:16px;padding:20px;max-width:520px;color:var(--color-ink,#ececf1);font:13px/1.5 -apple-system,BlinkMacSystemFont,sans-serif}
-.code-pet-stats-header{display:flex;align-items:center;gap:16px}
-.code-pet-stats-header canvas{image-rendering:pixelated;width:96px;height:96px}
-.code-pet-stats h2{margin:0;font-size:18px}
-.code-pet-name-field{font:inherit;color:inherit;background:transparent;border:0;border-bottom:1px dashed var(--color-line-strong,#3a3a42);padding:0;width:12em}
-.code-pet-name-field:focus{outline:none;border-bottom-color:var(--color-focus-blue,#6a9cf0)}
-.code-pet-stats-subtitle{color:var(--color-ink-muted,#8a8a96)}
-.code-pet-meter{display:grid;grid-template-columns:90px 1fr 48px;align-items:center;gap:8px}
-.code-pet-meter-track{height:8px;border-radius:4px;background:var(--color-field,#1a1a20);overflow:hidden}
-.code-pet-meter-fill{height:100%;border-radius:4px}
-.code-pet-meals{display:flex;flex-direction:column;gap:4px;margin:0;padding:0;list-style:none}
-.code-pet-meal{display:flex;gap:8px;color:var(--color-ink-soft,#c4c4cc)}
-.code-pet-meal-score{width:40px;text-align:right;font-variant-numeric:tabular-nums}
-.code-pet-stats h3{margin:0;font-size:13px;color:var(--color-ink-muted,#8a8a96);font-weight:500}
+.ducky-stats{display:flex;flex-direction:column;gap:16px;padding:20px;max-width:520px;color:var(--color-ink,#ececf1);font:13px/1.5 -apple-system,BlinkMacSystemFont,sans-serif}
+.ducky-stats-header{display:flex;align-items:center;gap:16px}
+.ducky-stats-header canvas{image-rendering:pixelated;width:128px;height:128px}
+.ducky-stats h2{margin:0;font-size:18px}
+.ducky-name-field{font:inherit;color:inherit;background:transparent;border:0;border-bottom:1px dashed var(--color-line-strong,#3a3a42);padding:0;width:12em}
+.ducky-name-field:focus{outline:none;border-bottom-color:var(--color-focus-blue,#6a9cf0)}
+.ducky-stats-subtitle{color:var(--color-ink-muted,#8a8a96)}
+.ducky-meter{display:grid;grid-template-columns:90px 1fr 48px;align-items:center;gap:8px}
+.ducky-meter-track{height:8px;border-radius:4px;background:var(--color-field,#1a1a20);overflow:hidden}
+.ducky-meter-fill{height:100%;border-radius:4px}
+.ducky-meals{display:flex;flex-direction:column;gap:4px;margin:0;padding:0;list-style:none}
+.ducky-meal{display:flex;gap:8px;color:var(--color-ink-soft,#c4c4cc)}
+.ducky-meal-score{width:40px;text-align:right;font-variant-numeric:tabular-nums}
+.ducky-stats h3{margin:0;font-size:13px;color:var(--color-ink-muted,#8a8a96);font-weight:500}
 `;
 const MOOD_TEXTS = { happy: "Happy", calm: "Calm", sick: "Sick", ghost: "A ghost" };
 const MEAL_TEXTS = { good: "Clean meal", meh: "Meh", slop: "Slop" };
@@ -31,9 +31,9 @@ function element(tagName, className, textContent) {
 }
 
 function meter(label, value, maximum, colorToken) {
-  const meterRow = element("div", "code-pet-meter");
-  const meterTrack = element("div", "code-pet-meter-track");
-  const meterFill = element("div", "code-pet-meter-fill");
+  const meterRow = element("div", "ducky-meter");
+  const meterTrack = element("div", "ducky-meter-track");
+  const meterFill = element("div", "ducky-meter-fill");
   meterFill.style.width = `${Math.round((value / maximum) * 100)}%`;
   meterFill.style.background = `var(${colorToken})`;
   meterTrack.append(meterFill);
@@ -69,17 +69,17 @@ function scoreSparkline(meals) {
 export function renderPetStats(containerElement, petState, nowMilliseconds, onRenameOrNull = null) {
   containerElement.replaceChildren();
   const style = element("style", "", STATS_CSS);
-  const stats = element("div", "code-pet-stats");
-  const header = element("div", "code-pet-stats-header");
+  const stats = element("div", "ducky-stats");
+  const header = element("div", "ducky-stats-header");
   const canvas = element("canvas");
-  canvas.width = canvas.height = 96;
+  canvas.width = canvas.height = 128;
   drawPet(canvas, petState, 1);
   const titles = element("div");
   const stageName = stageOf(petState).stageName;
   const nextStage = nextStageOf(petState);
   const nameElement = element("h2", "", petState.petName);
   if (onRenameOrNull) {
-    const nameField = element("input", "code-pet-name-field");
+    const nameField = element("input", "ducky-name-field");
     nameField.value = petState.petName;
     nameField.maxLength = 24;
     nameField.setAttribute("aria-label", "Pet name");
@@ -88,38 +88,38 @@ export function renderPetStats(containerElement, petState, nowMilliseconds, onRe
   }
   titles.append(
     nameElement,
-    element("div", "code-pet-stats-subtitle", `${stageName[0].toUpperCase()}${stageName.slice(1)} · ${MOOD_TEXTS[moodOf(petState)]} · ${ageInDaysOf(petState, nowMilliseconds)} days old`),
-    element("div", "code-pet-stats-subtitle", nextStage ? `${nextStage.minimumExperience - petState.experience} XP to ${nextStage.stageName}` : "Fully grown"),
+    element("div", "ducky-stats-subtitle", `${stageName[0].toUpperCase()}${stageName.slice(1)} · ${MOOD_TEXTS[moodOf(petState)]} · ${ageInDaysOf(petState, nowMilliseconds)} days old`),
+    element("div", "ducky-stats-subtitle", nextStage ? `${nextStage.minimumExperience - petState.experience} XP to ${nextStage.stageName}` : "Fully grown"),
   );
   header.append(canvas, titles);
   stats.append(
     header,
     meter("Health", petState.health, MAXIMUM_HEALTH, "--color-go-green"),
     meter("Happiness", petState.happiness, MAXIMUM_HAPPINESS, "--color-here-amber"),
-    element("div", "code-pet-stats-subtitle", `${petState.experience} XP · ${petState.goodMealStreak} clean meals in a row${petState.isGhost ? ` · ${3 - petState.goodMealStreak} more to come back` : ""}`),
+    element("div", "ducky-stats-subtitle", `${petState.experience} XP · ${petState.goodMealStreak} clean meals in a row${petState.isGhost ? ` · ${3 - petState.goodMealStreak} more to come back` : ""}`),
   );
   if (petState.meals.length) {
-    const meals = element("ul", "code-pet-meals");
+    const meals = element("ul", "ducky-meals");
     for (const meal of petState.meals.slice(0, 10)) {
-      const mealRow = element("li", "code-pet-meal");
-      mealRow.append(element("span", "code-pet-meal-score", `${meal.score}`), element("span", "", meal.cause ? `${MEAL_TEXTS[meal.mealKind]}: ${meal.cause}` : MEAL_TEXTS[meal.mealKind]));
+      const mealRow = element("li", "ducky-meal");
+      mealRow.append(element("span", "ducky-meal-score", `${meal.score}`), element("span", "", meal.cause ? `${MEAL_TEXTS[meal.mealKind]}: ${meal.cause}` : MEAL_TEXTS[meal.mealKind]));
       meals.append(mealRow);
     }
     stats.append(element("h3", "", "Meals"), scoreSparkline(petState.meals), meals);
-  } else stats.append(element("div", "code-pet-stats-subtitle", "No meals yet. Finish an agent run and HLDE's code health judges will feed it."));
+  } else stats.append(element("div", "ducky-stats-subtitle", "No meals yet. Finish an agent run and HLDE's code health judges will feed it."));
   containerElement.append(style, stats);
 }
 
 export function renderGraveyard(containerElement, tombstones) {
   containerElement.replaceChildren();
-  const stats = element("div", "code-pet-stats");
+  const stats = element("div", "ducky-stats");
   stats.append(element("h2", "", "Graveyard"));
-  if (!tombstones.length) stats.append(element("div", "code-pet-stats-subtitle", "Nobody here yet. Keep it that way."));
+  if (!tombstones.length) stats.append(element("div", "ducky-stats-subtitle", "Nobody here yet. Keep it that way."));
   for (const tombstone of tombstones) {
     const tombstoneRow = element("div");
     tombstoneRow.append(
       element("div", "", `🪦 ${tombstone.petName}, ${tombstone.stageName}`),
-      element("div", "code-pet-stats-subtitle", `${tombstone.ageInDays} days, ${tombstone.experience} XP. Died of ${tombstone.causeOfDeath} on ${new Date(tombstone.diedAtMilliseconds).toLocaleDateString()}.`),
+      element("div", "ducky-stats-subtitle", `${tombstone.ageInDays} days, ${tombstone.experience} XP. Died of ${tombstone.causeOfDeath} on ${new Date(tombstone.diedAtMilliseconds).toLocaleDateString()}.`),
     );
     stats.append(tombstoneRow);
   }

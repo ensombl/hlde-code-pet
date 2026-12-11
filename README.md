@@ -1,6 +1,6 @@
-# Code Pet
+# Ducky
 
-A pixel pet that floats over [HLDE](https://hlde.dev) and lives or dies by the code your agents write.
+A pixel rubber duck that floats over [HLDE](https://hlde.dev) and lives or dies by the code your agents write.
 HLDE's code-health review recipes judge every finished agent run. Good, small changes that extend
 existing code feed it and make it grow. Slop (duplicated code, bloated PRs, reinvented features)
 makes it sick, then a ghost.
@@ -10,7 +10,7 @@ health (the `codeHealthVerdict` event and the `window.overlay` slot).
 
 ## How it lives
 
-- **Growing up:** Egg → Baby (30 XP) → Child (150) → Teen (400) → Adult (1000) → Elder (2500). The egg
+- **Growing up:** Egg → Duckling (30 XP) → Fledgling (150) → Teen (400) → Duck (1000) → Elder, with spectacles (2500). The egg
   hatches on the first run scored 0 or more.
 - **Meals:** each judged run is one meal, scored from -100 to 100.
   - **Clean meal (20 and up):** gives score ÷ 5 XP and score ÷ 10 health.
@@ -32,11 +32,11 @@ health (the `codeHealthVerdict` event and the `window.overlay` slot).
 - It floats over HLDE. Drag it anywhere, click to pet it, and double-click to see its stats.
 - A heart in the status bar shows its health.
 - ⌘P has these commands:
-  - Code Pet: Show Stats
-  - Code Pet: Show Graveyard
-  - Code Pet: Rename (edit the name in the stats pane)
-  - Code Pet: Hide or Show
-- Agents can call the `code-pet__status` tool to see how they are treating it.
+  - Ducky: Show Stats
+  - Ducky: Show Graveyard
+  - Ducky: Rename (edit the name in the stats pane)
+  - Ducky: Hide or Show
+- Agents can call the `ducky__status` tool to see how they are treating it.
 
 ## Developing
 

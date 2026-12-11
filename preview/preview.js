@@ -5,7 +5,7 @@ import activate from "../src/index.js";
 import { drawPet } from "../src/pet-renderer.js";
 import { STAGES, hatchNewEgg } from "../src/pet-life.js";
 
-const SETTINGS_STORAGE_KEY = "code-pet-preview-settings";
+const SETTINGS_STORAGE_KEY = "ducky-preview-settings";
 const readSettings = () => JSON.parse(localStorage.getItem(SETTINGS_STORAGE_KEY) ?? "{}");
 const eventHandlersByName = new Map();
 const panesById = new Map();
@@ -20,7 +20,7 @@ const mountInto = (containerElement, render) => {
 };
 const hlde = {
   mode: "full",
-  log: (...logParts) => console.log("[code-pet]", ...logParts),
+  log: (...logParts) => console.log("[ducky]", ...logParts),
   react: { React, createRoot },
   widgets: { StatusBarItem: ({ title, onClick, children }) => React.createElement("button", { className: "status-item", title, onClick }, children) },
   slots: { add: (slotId, { render }) => mountInto(byId(slotId === "window.overlay" ? "overlay" : "status-bar"), render) },
@@ -78,7 +78,7 @@ for (const stage of STAGES) {
   const galleryRow = Object.assign(document.createElement("tr"), { innerHTML: `<th>${stage.stageName}</th>` });
   for (const mood of GALLERY_MOODS) {
     const galleryPet = { ...hatchNewEgg(0), hasHatched: stage.stageName !== "egg", experience: stage.minimumExperience, health: mood === "sick" ? 20 : mood === "ghost" ? 0 : 90, happiness: mood === "happy" ? 90 : 50, isGhost: mood === "ghost" };
-    const canvas = Object.assign(document.createElement("canvas"), { width: 96, height: 96 });
+    const canvas = Object.assign(document.createElement("canvas"), { width: 128, height: 128 });
     galleryCanvases.push({ canvas, galleryPet, momentaryMood: ["eating", "sleeping", "happy"].includes(mood) ? mood : null });
     const galleryCell = document.createElement("td");
     galleryCell.append(canvas);

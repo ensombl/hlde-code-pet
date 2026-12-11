@@ -2,10 +2,10 @@
 
 export const STAGES = [
   { stageName: "egg", minimumExperience: 0 },
-  { stageName: "baby", minimumExperience: 30 },
-  { stageName: "child", minimumExperience: 150 },
+  { stageName: "duckling", minimumExperience: 30 },
+  { stageName: "fledgling", minimumExperience: 150 },
   { stageName: "teen", minimumExperience: 400 },
-  { stageName: "adult", minimumExperience: 1000 },
+  { stageName: "duck", minimumExperience: 1000 },
   { stageName: "elder", minimumExperience: 2500 },
 ];
 export const MAXIMUM_HEALTH = 100;
@@ -21,7 +21,7 @@ export const GHOST_CODING_DAYS_TO_DIE = 3;
 // Building a parallel copy of an existing feature is the worst slop there is.
 export const REINVENTION_HEALTH_LOSS_MULTIPLIER = 1.5;
 export const MAXIMUM_REMEMBERED_MEALS = 30;
-const PET_NAMES = ["Bit", "Pixel", "Nibble", "Byte", "Glitch", "Mochi", "Pip", "Tofu", "Ziggy", "Biscuit", "Noodle", "Sprocket"];
+const PET_NAMES = ["Quackers", "Puddles", "Waddles", "Nugget", "Bubbles", "Sunny", "Pickles", "Dumpling", "Mango", "Noodle", "Pip", "Biscuit"];
 // What the pet suffers from, by the judge that disliked the meal most.
 const SLOP_CAUSES_BY_JUDGE_NAME = {
   duplication: "ate the same thing twice",
@@ -105,7 +105,7 @@ export function eatVerdict(petState, verdict, nowMilliseconds) {
     }
     pet.happiness = clamp(pet.happiness + 10, 0, MAXIMUM_HAPPINESS);
     pet.goodMealStreak += 1;
-    speech ??= pet.goodMealStreak >= 3 ? `Yum! ${pet.goodMealStreak} clean meals in a row.` : "Yum! Clean code.";
+    speech ??= pet.goodMealStreak >= 3 ? `Quack! ${pet.goodMealStreak} clean meals in a row.` : "Quack! Clean code.";
   } else if (mealKind === "meh") {
     pet.happiness = clamp(pet.happiness - 3, 0, MAXIMUM_HAPPINESS);
     speech ??= firstReason ? `Meh. ${firstReason}` : "Meh.";

@@ -1,87 +1,265 @@
-// Draws the pet on a canvas in HLDE's own colors, with a mood and an animation frame.
-import { SPRITE_SIZE, SPRITES_BY_STAGE_NAME } from "./pet-sprites.js";
+// Draws Ducky as 64 × 64 pixel art: a rubber duck in profile, bobbing on a little waterline. It is
+// built from shapes rather than fixed bitmaps, so every stage and mood shares one look: a dark
+// outline, shading lit from the top left, a sparkly eye, and ripples that move.
 import { moodOf, stageOf } from "./pet-life.js";
 
-// Body colors per stage, from HLDE's design tokens (with fallbacks outside HLDE).
-const BODY_TOKENS_BY_STAGE_NAME = {
-  egg: ["--color-ink-soft", "#c4c4cc"],
-  baby: ["--color-here-amber", "#f2b23a"],
-  child: ["--color-agent-orange", "#e8875a"],
-  teen: ["--color-detail-blue", "#9fb4e0"],
-  adult: ["--color-merged-violet", "#a371f7"],
-  elder: ["--color-focus-blue", "#6a9cf0"],
+export const SPRITE_SIZE = 64;
+const WATERLINE_ROW = 50;
+// Per stage: body and head sizes in pixels, beak length, and the details it has grown.
+const DUCK_SHAPES_BY_STAGE_NAME = {
+  duckling: { bodyHalfWidth: 11, bodyHalfHeight: 7, headRadius: 9.5, beakLength: 5, eyeSize: 3, hasFluffTuft: true },
+  fledgling: { bodyHalfWidth: 14, bodyHalfHeight: 8.5, headRadius: 10, beakLength: 6, eyeSize: 3, hasFluffTuft: true },
+  teen: { bodyHalfWidth: 17, bodyHalfHeight: 10, headRadius: 11, beakLength: 7, eyeSize: 3, hasCurl: true },
+  duck: { bodyHalfWidth: 20, bodyHalfHeight: 11.5, headRadius: 12, beakLength: 8, eyeSize: 4, hasCurl: true },
+  elder: { bodyHalfWidth: 20, bodyHalfHeight: 11.5, headRadius: 12, beakLength: 8, eyeSize: 4, hasGlasses: true, hasWhiteTuft: true },
 };
-const SICK_TOKEN = ["--color-go-green", "#4ade80"];
-const EYE_TOKEN = ["--color-void", "#000000"];
-const HIGHLIGHT_TOKEN = ["--color-white", "#ffffff"];
-const CHEEK_TOKEN = ["--color-alarm-red", "#e05050"];
-const LEAF_TOKEN = ["--color-go-green", "#4ade80"];
-const GREY_TOKEN = ["--color-ink-muted", "#8a8a96"];
-const GHOST_TOKEN = ["--color-ink", "#ececf1"];
-const GHOST_OPACITY = 0.55;
+const DUCK_YELLOW = "#ffd43b";
+const DUCKLING_YELLOW = "#ffe680";
+const BEAK_ORANGE = "#ff8f1f";
+const EGG_CREAM = "#f6eedc";
+const NEST_BROWN = "#9a6a3a";
+const SICK_GREEN = "#8fbf3a";
+const GHOST_WHITE = "#f4f7ff";
+const EYE_COLOR = "#1b1424";
+const SPARKLE_COLOR = "#ffffff";
+const BLUSH_COLOR = "#ff8a8a";
+const MOUTH_COLOR = "#7a2230";
+const WATER_COLOR = "#5fb4ff";
+const SWEAT_COLOR = "#8fd0ff";
+const HEART_COLOR = "#ff5c7a";
+const GHOST_OPACITY = 0.85;
+const SUBMERGED_TINT = 0.45;
 // Frames (a frame is a quarter second) between blinks.
-const BLINK_EVERY_FRAMES = 14;
+const BLINK_EVERY_FRAMES = 16;
+const HEART_PIXELS = [".XX.XX.", "XXXXXXX", "XXXXXXX", ".XXXXX.", "..XXX..", "...X..."];
 
-function tokenColor([tokenName, fallbackColor]) {
-  return getComputedStyle(document.documentElement).getPropertyValue(tokenName).trim() || fallbackColor;
+const channelsOf = (hexColor) => hexColor.slice(1).match(/../g).map((channel) => parseInt(channel, 16));
+const hexOf = (channels) => `#${channels.map((channel) => Math.round(Math.max(0, Math.min(255, channel))).toString(16).padStart(2, "0")).join("")}`;
+const mixOf = (firstHex, secondHex, amount) => hexOf(channelsOf(firstHex).map((channel, index) => channel + (channelsOf(secondHex)[index] - channel) * amount));
+// Light toward a warm white, dark toward a deep plum, which reads warmer than grey on yellow.
+const lightOf = (hexColor, amount) => mixOf(hexColor, "#fffbea", amount);
+const darkOf = (hexColor, amount) => mixOf(hexColor, "#2a1530", amount);
+const paletteOf = (baseColor) => ({ base: baseColor, highlight: lightOf(baseColor, 0.55), shade: darkOf(baseColor, 0.22), deepShade: darkOf(baseColor, 0.42), outline: darkOf(baseColor, 0.85) });
+
+// The pixel grid: null is empty, otherwise a color. Later writes win; parts tracks which shape owns a pixel.
+function createCanvasGrid() {
+  return { colors: Array.from({ length: SPRITE_SIZE }, () => Array(SPRITE_SIZE).fill(null)) };
 }
-
-// Darkens or lightens a #rrggbb color by an amount from -1 to 1.
-function shadeOf(hexColor, amount) {
-  const channels = (hexColor.match(/^#?([0-9a-f]{6})$/i)?.[1] ?? "888888").match(/../g).map((channel) => parseInt(channel, 16));
-  const shaded = channels.map((channel) => Math.round(amount < 0 ? channel * (1 + amount) : channel + (255 - channel) * amount));
-  return `rgb(${shaded.join(" ")})`;
+function setPixel(grid, x, y, color) {
+  const [roundedX, roundedY] = [Math.round(x), Math.round(y)];
+  if (roundedX >= 0 && roundedY >= 0 && roundedX < SPRITE_SIZE && roundedY < SPRITE_SIZE) grid.colors[roundedY][roundedX] = color;
 }
+const pixelAt = (grid, x, y) => grid.colors[y]?.[x] ?? null;
 
-// mood: from moodOf, or "eating" and "sleeping" for a moment.
-export function drawPet(canvas, petState, frameNumber, momentaryMoodOrNull = null) {
-  const drawingContext = canvas.getContext("2d");
-  const pixelSize = Math.floor(canvas.width / SPRITE_SIZE);
-  const stageName = stageOf(petState).stageName;
-  const mood = momentaryMoodOrNull ?? moodOf(petState);
-  const bodyColor = tokenColor(mood === "sick" ? SICK_TOKEN : mood === "ghost" ? GHOST_TOKEN : BODY_TOKENS_BY_STAGE_NAME[stageName]);
-  const colorsBySlot = {
-    S: bodyColor,
-    B: mood === "sick" ? shadeOf(bodyColor, -0.35) : bodyColor,
-    D: shadeOf(bodyColor, -0.45),
-    W: tokenColor(HIGHLIGHT_TOKEN),
-    E: tokenColor(EYE_TOKEN),
-    M: tokenColor(EYE_TOKEN),
-    C: mood === "happy" ? tokenColor(CHEEK_TOKEN) : bodyColor,
-    L: tokenColor(LEAF_TOKEN),
-    G: tokenColor(GREY_TOKEN),
-  };
-  const isBlinking = frameNumber % BLINK_EVERY_FRAMES === 0 || mood === "sleeping";
-  const isMouthOpen = mood === "eating" && frameNumber % 2 === 0;
-  // Alive pets bounce a pixel; ghosts float on a slow wave.
-  const verticalOffset = mood === "ghost" ? Math.round(Math.sin(frameNumber / 3) * 1.5) - 1 : stageName !== "egg" && frameNumber % 2 === 0 ? 1 : 0;
-  const eggWobble = stageName === "egg" && frameNumber % 8 === 0 ? 1 : 0;
-  drawingContext.clearRect(0, 0, canvas.width, canvas.height);
-  drawingContext.globalAlpha = mood === "ghost" ? GHOST_OPACITY : 1;
-  SPRITES_BY_STAGE_NAME[stageName].forEach((spriteRow, rowIndex) => {
-    // A ghost's lowest rows fade into a wavy hem.
-    if (mood === "ghost" && rowIndex >= SPRITE_SIZE - 3) return;
-    [...spriteRow].forEach((slotLetter, columnIndex) => {
-      if (slotLetter === ".") return;
-      let pixelColor = colorsBySlot[slotLetter];
-      if (slotLetter === "E" && isBlinking) pixelColor = rowIndex % 2 ? colorsBySlot.D : colorsBySlot.B;
-      if (slotLetter === "M" && !isMouthOpen && mood !== "happy" && columnIndex % 2) pixelColor = colorsBySlot.B;
-      drawingContext.fillStyle = pixelColor;
-      drawingContext.fillRect((columnIndex + eggWobble) * pixelSize, (rowIndex + verticalOffset) * pixelSize, pixelSize, pixelSize);
-    });
-  });
-  drawingContext.globalAlpha = 1;
-  if (mood === "sick") {
-    // Two flies circle a sick pet.
-    drawingContext.fillStyle = tokenColor(EYE_TOKEN);
-    for (const flyPhase of [0, Math.PI]) {
-      const flyAngle = frameNumber / 2 + flyPhase;
-      drawingContext.fillRect(Math.round((8 + Math.cos(flyAngle) * 6) * pixelSize), Math.round((4 + Math.sin(flyAngle) * 2) * pixelSize), pixelSize, pixelSize);
+// Fills an ellipse, shading each pixel by how it faces a light at the top left.
+function fillShadedEllipse(grid, centerX, centerY, halfWidth, halfHeight, palette, isEggShaped = false) {
+  for (let y = Math.floor(centerY - halfHeight - 1); y <= Math.ceil(centerY + halfHeight + 1); y++) {
+    for (let x = Math.floor(centerX - halfWidth - 1); x <= Math.ceil(centerX + halfWidth + 1); x++) {
+      const normalizedY = (y + 0.5 - centerY) / halfHeight;
+      const widthHere = isEggShaped ? halfWidth * (1 - 0.2 * Math.max(0, -normalizedY)) : halfWidth;
+      const normalizedX = (x + 0.5 - centerX) / widthHere;
+      if (normalizedX ** 2 + normalizedY ** 2 > 1) continue;
+      const facingLight = -(normalizedX * 0.5 + normalizedY * 0.85);
+      setPixel(grid, x, y, facingLight > 0.6 ? palette.highlight : facingLight < -0.72 ? palette.deepShade : facingLight < -0.3 ? palette.shade : palette.base);
     }
   }
-  if (mood === "sleeping") {
-    drawingContext.fillStyle = tokenColor(GREY_TOKEN);
-    drawingContext.font = `${pixelSize * 3}px ui-monospace, monospace`;
-    drawingContext.fillText("z", 12 * pixelSize, (3 - (frameNumber % 3)) * pixelSize + pixelSize * 2);
+}
+
+function fillTriangle(grid, [firstX, firstY], [secondX, secondY], [thirdX, thirdY], color) {
+  const sideOf = (pointX, pointY, [startX, startY], [endX, endY]) => (pointX - endX) * (startY - endY) - (startX - endX) * (pointY - endY);
+  for (let y = Math.floor(Math.min(firstY, secondY, thirdY)); y <= Math.ceil(Math.max(firstY, secondY, thirdY)); y++)
+    for (let x = Math.floor(Math.min(firstX, secondX, thirdX)); x <= Math.ceil(Math.max(firstX, secondX, thirdX)); x++) {
+      const sides = [sideOf(x + 0.5, y + 0.5, [firstX, firstY], [secondX, secondY]), sideOf(x + 0.5, y + 0.5, [secondX, secondY], [thirdX, thirdY]), sideOf(x + 0.5, y + 0.5, [thirdX, thirdY], [firstX, firstY])];
+      if (sides.every((side) => side >= 0) || sides.every((side) => side <= 0)) setPixel(grid, x, y, color);
+    }
+}
+
+// Every empty pixel touching a filled one becomes the outline, so the silhouette reads on any background.
+function outlineGrid(grid, outlineColor) {
+  const outlinePixels = [];
+  for (let y = 0; y < SPRITE_SIZE; y++)
+    for (let x = 0; x < SPRITE_SIZE; x++)
+      if (!pixelAt(grid, x, y) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([stepX, stepY]) => pixelAt(grid, x + stepX, y + stepY))) outlinePixels.push([x, y]);
+  for (const [x, y] of outlinePixels) grid.colors[y][x] = outlineColor;
+}
+
+function drawEgg(grid, frameNumber) {
+  const eggRock = frameNumber % 12 < 2 ? (frameNumber % 12 === 0 ? -1 : 1) : 0;
+  const palette = paletteOf(EGG_CREAM);
+  fillShadedEllipse(grid, 32 + eggRock, 36, 10, 13, palette, true);
+  for (const [spotX, spotY] of [[-4, -4], [3, -7], [5, 2], [-2, 5], [-6, 1]]) {
+    setPixel(grid, 32 + eggRock + spotX, 36 + spotY, palette.shade);
+    setPixel(grid, 33 + eggRock + spotX, 36 + spotY, palette.shade);
+    setPixel(grid, 32 + eggRock + spotX, 37 + spotY, palette.shade);
   }
+  outlineGrid(grid, palette.outline);
+  // A little nest of twigs.
+  const nestPalette = paletteOf(NEST_BROWN);
+  for (let x = 19; x <= 45; x++) {
+    const curve = Math.round(((x - 32) / 13) ** 2 * 3);
+    setPixel(grid, x, 47 - curve, (x + frameNumber) % 5 === 0 ? nestPalette.highlight : nestPalette.base);
+    setPixel(grid, x, 48 - curve, nestPalette.shade);
+    setPixel(grid, x, 49 - curve, (x % 3 === 0 ? nestPalette.base : nestPalette.deepShade));
+  }
+}
+
+// mood: from moodOf, or "eating", "happy" and "sleeping" for a moment.
+export function drawPet(canvas, petState, frameNumber, momentaryMoodOrNull = null) {
+  const stageName = stageOf(petState).stageName;
+  const mood = momentaryMoodOrNull ?? moodOf(petState);
+  const grid = createCanvasGrid();
+  const drawingContext = canvas.getContext("2d");
+  const pixelSize = canvas.width / SPRITE_SIZE;
+  drawingContext.clearRect(0, 0, canvas.width, canvas.height);
+  if (stageName === "egg") {
+    drawEgg(grid, frameNumber);
+    paintGrid(drawingContext, grid, pixelSize, 1);
+    if (mood === "sleeping") drawSleepingZ(drawingContext, frameNumber, pixelSize);
+    return;
+  }
+  const isGhost = mood === "ghost";
+  const duckShape = DUCK_SHAPES_BY_STAGE_NAME[stageName];
+  let bodyColor = isGhost ? GHOST_WHITE : stageName === "duckling" ? DUCKLING_YELLOW : DUCK_YELLOW;
+  let beakColor = isGhost ? mixOf(BEAK_ORANGE, GHOST_WHITE, 0.6) : BEAK_ORANGE;
+  if (mood === "sick") {
+    bodyColor = mixOf(bodyColor, SICK_GREEN, 0.5);
+    beakColor = mixOf(beakColor, SICK_GREEN, 0.35);
+  }
+  // A ghost is shaded lightly, so it stays pale and see-through instead of turning grey.
+  const bodyPalette = isGhost ? { ...paletteOf(bodyColor), shade: mixOf(bodyColor, "#b8c4e8", 0.45), deepShade: mixOf(bodyColor, "#8e9cc8", 0.55), outline: "#6f7bb0" } : paletteOf(bodyColor);
+  const beakPalette = paletteOf(beakColor);
+  const { bodyHalfWidth, bodyHalfHeight, headRadius, beakLength, eyeSize } = duckShape;
+
+  // Bobbing on the water; a ghost floats higher on a slow wave, a sleeper bobs slowly.
+  const bobOffset = isGhost ? Math.round(Math.sin(frameNumber / 3) * 2) - 6 : Math.round(Math.sin(frameNumber / (mood === "sleeping" ? 4 : 2)) * 0.8);
+  const bodyCenterX = 30 - (duckShape.bodyHalfWidth - 14) * 0.25;
+  const bodyCenterY = WATERLINE_ROW - bodyHalfHeight * 0.65 + bobOffset;
+  // A sick or sleeping duck's head droops a little.
+  const headDroop = mood === "sick" || mood === "sleeping" ? 2 : 0;
+  const headCenterX = bodyCenterX + bodyHalfWidth * 0.38;
+  const headCenterY = bodyCenterY - bodyHalfHeight - headRadius * 0.42 + headDroop;
+
+  // Tail, body and head share one outline.
+  const tailBaseX = bodyCenterX - bodyHalfWidth * 0.78;
+  fillTriangle(grid, [tailBaseX, bodyCenterY - bodyHalfHeight * 0.05], [bodyCenterX - bodyHalfWidth * 1.12, bodyCenterY - bodyHalfHeight * 1.05], [tailBaseX + bodyHalfWidth * 0.3, bodyCenterY - bodyHalfHeight * 0.55], bodyPalette.shade);
+  fillShadedEllipse(grid, bodyCenterX, bodyCenterY, bodyHalfWidth, bodyHalfHeight, bodyPalette);
+  fillShadedEllipse(grid, headCenterX, headCenterY, headRadius, headRadius, bodyPalette);
+  // The beak: an upper bill, and a lower one that drops when the duck quacks or eats.
+  const isBeakOpen = mood === "eating" ? frameNumber % 2 === 0 : mood === "happy";
+  const beakStartX = headCenterX + headRadius * 0.62;
+  const beakY = headCenterY + headRadius * 0.18;
+  fillShadedEllipse(grid, beakStartX + beakLength * 0.55, beakY, beakLength * 0.75, 2.4, beakPalette);
+  fillShadedEllipse(grid, beakStartX + beakLength * 0.45, beakY + (isBeakOpen ? 4 : 2.6), beakLength * 0.6, 1.7, { ...beakPalette, base: beakPalette.shade, highlight: beakPalette.base });
+  if (isGhost) {
+    // A wavy hem instead of the waterline.
+    const hemRow = Math.round(bodyCenterY + bodyHalfHeight);
+    for (let x = 0; x < SPRITE_SIZE; x++) if ((x + Math.floor(frameNumber / 2)) % 6 < 3) for (let y = hemRow - 2; y <= hemRow + 1; y++) if (pixelAt(grid, x, y)) grid.colors[y][x] = null;
+  }
+  if (duckShape.hasFluffTuft || duckShape.hasCurl || duckShape.hasWhiteTuft) {
+    const tuftColor = duckShape.hasWhiteTuft ? "#f4f4fa" : bodyPalette.base;
+    const tuftTopY = headCenterY - headRadius;
+    const tuftPixels = duckShape.hasCurl ? [[0, 0], [0, -1], [1, -2], [2, -2], [3, -1], [2, 0]] : [[-2, 0], [-2, -1], [0, 0], [0, -1], [0, -2], [2, 0], [2, -1]];
+    for (const [offsetX, offsetY] of tuftPixels) setPixel(grid, headCenterX - 1 + offsetX, tuftTopY + offsetY, tuftColor);
+  }
+  outlineGrid(grid, bodyPalette.outline);
+  if (isBeakOpen) for (let x = Math.round(beakStartX); x < beakStartX + beakLength * 0.9; x++) for (let y = Math.round(beakY + 2); y <= beakY + 2.6; y++) setPixel(grid, x, y, MOUTH_COLOR);
+
+  // The wing, raised when happy or eating, with a darker edge underneath.
+  const isWingRaised = (mood === "happy" || mood === "eating") && frameNumber % 2 === 0;
+  const wingCenterX = bodyCenterX - bodyHalfWidth * 0.12;
+  const wingCenterY = bodyCenterY - bodyHalfHeight * 0.05 - (isWingRaised ? 2 : 0);
+  const wingHalfWidth = bodyHalfWidth * 0.5;
+  const wingHalfHeight = bodyHalfHeight * 0.42;
+  for (let y = Math.floor(wingCenterY - wingHalfHeight); y <= Math.ceil(wingCenterY + wingHalfHeight); y++)
+    for (let x = Math.floor(wingCenterX - wingHalfWidth); x <= Math.ceil(wingCenterX + wingHalfWidth); x++) {
+      const normalizedX = (x + 0.5 - wingCenterX) / wingHalfWidth;
+      // A teardrop pointing back toward the tail.
+      const normalizedY = (y + 0.5 - wingCenterY) / (wingHalfHeight * (1 - 0.45 * Math.max(0, -normalizedX)));
+      const distance = normalizedX ** 2 + normalizedY ** 2;
+      if (distance > 1) continue;
+      setPixel(grid, x, y, distance > 0.62 && normalizedY > -0.2 ? bodyPalette.deepShade : normalizedY < -0.45 ? bodyPalette.highlight : bodyPalette.shade);
+    }
+
+  // The face.
+  const eyeX = Math.round(headCenterX + headRadius * 0.18);
+  const eyeY = Math.round(headCenterY - headRadius * 0.3);
+  const isBlinking = mood === "sleeping" || frameNumber % BLINK_EVERY_FRAMES === 0;
+  if (mood === "happy") {
+    for (const [offsetX, offsetY] of [[-1, 1], [0, 0], [1, -1], [2, -1], [3, 0], [4, 1]]) setPixel(grid, eyeX - 1 + offsetX, eyeY + 1 + offsetY, EYE_COLOR);
+  } else if (mood === "sick") {
+    for (let step = 0; step < 4; step++) {
+      setPixel(grid, eyeX - 1 + step, eyeY + step, EYE_COLOR);
+      setPixel(grid, eyeX + 2 - step, eyeY + step, EYE_COLOR);
+    }
+  } else if (isBlinking) {
+    for (let offsetX = -1; offsetX < eyeSize; offsetX++) setPixel(grid, eyeX + offsetX, eyeY + eyeSize - 1 + (offsetX === -1 || offsetX === eyeSize - 1 ? -1 : 0), EYE_COLOR);
+  } else {
+    for (let offsetY = 0; offsetY < eyeSize + 1; offsetY++) for (let offsetX = 0; offsetX < eyeSize; offsetX++) setPixel(grid, eyeX + offsetX, eyeY + offsetY, EYE_COLOR);
+    if (!isGhost) {
+      setPixel(grid, eyeX, eyeY, SPARKLE_COLOR);
+      if (eyeSize > 3) setPixel(grid, eyeX + 1, eyeY, SPARKLE_COLOR);
+      setPixel(grid, eyeX + eyeSize - 1, eyeY + eyeSize - 1, mixOf(EYE_COLOR, SPARKLE_COLOR, 0.5));
+    }
+  }
+  if (duckShape.hasGlasses) {
+    // Round spectacles: the wise old debugging duck.
+    const lensRadius = eyeSize + 1;
+    for (let angle = 0; angle < Math.PI * 2; angle += 0.15) setPixel(grid, eyeX + eyeSize / 2 - 0.5 + Math.cos(angle) * lensRadius, eyeY + eyeSize / 2 + Math.sin(angle) * lensRadius, "#3a3550");
+    for (let x = Math.round(eyeX + eyeSize / 2 + lensRadius); x <= beakStartX; x++) setPixel(grid, x, eyeY + eyeSize / 2 - 1, "#3a3550");
+    for (let x = eyeX - 1; x <= eyeX + eyeSize; x++) setPixel(grid, x, eyeY - lensRadius - 1, "#f4f4fa");
+  }
+  if (!isGhost && mood !== "sick") for (let offsetX = 0; offsetX < 3; offsetX++) for (let offsetY = 0; offsetY < 2; offsetY++) setPixel(grid, eyeX + offsetX + 1, eyeY + eyeSize + 3 + offsetY, mixOf(bodyColor, BLUSH_COLOR, mood === "happy" ? 0.75 : 0.5));
+  if (mood === "sick") for (const [offsetX, offsetY] of [[0, 0], [0, 1], [-1, 2], [0, 2], [1, 2]]) setPixel(grid, headCenterX - headRadius * 0.55 + offsetX, headCenterY - headRadius * 0.6 + offsetY, SWEAT_COLOR);
+
+  // Specular glints, the shine of a rubber duck.
+  if (!isGhost) {
+    setPixel(grid, headCenterX - headRadius * 0.5, headCenterY - headRadius * 0.45, "#ffffff");
+    setPixel(grid, headCenterX - headRadius * 0.5 + 1, headCenterY - headRadius * 0.6, "#ffffff");
+    setPixel(grid, bodyCenterX - bodyHalfWidth * 0.55, bodyCenterY - bodyHalfHeight * 0.45, "#ffffff");
+  }
+
+  // Under the waterline the duck is tinted, and ripples drift past.
+  if (!isGhost) {
+    for (let y = WATERLINE_ROW; y < SPRITE_SIZE; y++) for (let x = 0; x < SPRITE_SIZE; x++) if (pixelAt(grid, x, y)) grid.colors[y][x] = mixOf(grid.colors[y][x], WATER_COLOR, SUBMERGED_TINT + (y - WATERLINE_ROW) * 0.08);
+    const waterStartX = Math.round(bodyCenterX - bodyHalfWidth - 6);
+    const waterEndX = Math.round(beakStartX + beakLength + 3);
+    for (let x = waterStartX; x <= waterEndX; x++) if ((x + frameNumber) % 7 < 5) setPixel(grid, x, WATERLINE_ROW, pixelAt(grid, x, WATERLINE_ROW) ? lightOf(WATER_COLOR, 0.5) : WATER_COLOR);
+    for (let x = waterStartX + 4; x <= waterEndX - 4; x++) if ((x - frameNumber) % 9 < 4) setPixel(grid, x, WATERLINE_ROW + 3, mixOf(WATER_COLOR, "#ffffff", 0.2));
+  }
+  paintGrid(drawingContext, grid, pixelSize, isGhost ? GHOST_OPACITY : 1);
+
+  if (mood === "happy" && frameNumber % 8 < 5) {
+    // A little heart floats up.
+    drawingContext.fillStyle = HEART_COLOR;
+    const heartTopY = 8 - (frameNumber % 8);
+    HEART_PIXELS.forEach((heartRow, rowIndex) => [...heartRow].forEach((heartPixel, columnIndex) => heartPixel === "X" && drawingContext.fillRect((8 + columnIndex) * pixelSize, (heartTopY + rowIndex) * pixelSize, pixelSize, pixelSize)));
+  }
+  if (mood === "sick") {
+    // Two flies circle a sick duck.
+    drawingContext.fillStyle = EYE_COLOR;
+    for (const flyPhase of [0, Math.PI]) {
+      const flyAngle = frameNumber / 2 + flyPhase;
+      const flyX = Math.round(headCenterX + Math.cos(flyAngle) * (headRadius + 7));
+      const flyY = Math.round(headCenterY - headRadius + Math.sin(flyAngle) * 4);
+      drawingContext.fillRect(flyX * pixelSize, flyY * pixelSize, pixelSize * 2, pixelSize * 2);
+      drawingContext.fillStyle = "#c8d0e0";
+      drawingContext.fillRect((flyX - 1 + (frameNumber % 2)) * pixelSize, (flyY - 1) * pixelSize, pixelSize, pixelSize);
+      drawingContext.fillStyle = EYE_COLOR;
+    }
+  }
+  if (mood === "sleeping") drawSleepingZ(drawingContext, frameNumber, pixelSize);
+}
+
+function paintGrid(drawingContext, grid, pixelSize, opacity) {
+  drawingContext.globalAlpha = opacity;
+  grid.colors.forEach((gridRow, y) => gridRow.forEach((pixelColor, x) => pixelColor && ((drawingContext.fillStyle = pixelColor), drawingContext.fillRect(x * pixelSize, y * pixelSize, pixelSize, pixelSize))));
+  drawingContext.globalAlpha = 1;
+}
+
+function drawSleepingZ(drawingContext, frameNumber, pixelSize) {
+  drawingContext.fillStyle = "#9aa3c0";
+  drawingContext.font = `bold ${pixelSize * 9}px ui-monospace, monospace`;
+  drawingContext.fillText("z", (48 + (frameNumber % 3)) * pixelSize, (16 - (frameNumber % 3) * 3) * pixelSize);
+  drawingContext.font = `bold ${pixelSize * 6}px ui-monospace, monospace`;
+  drawingContext.fillText("z", (55 - (frameNumber % 2)) * pixelSize, (8 - (frameNumber % 3) * 2) * pixelSize);
 }

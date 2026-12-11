@@ -1,123 +1,10 @@
-// src/pet-sprites.js
-var SPRITE_SIZE = 16;
-var SPRITES_BY_STAGE_NAME = {
-  egg: [
-    "................",
-    "................",
-    "......SSSS......",
-    ".....SSSSSS.....",
-    "....SSWSSSSS....",
-    "....SWWSSSSS....",
-    "...SSSSSSSSSS...",
-    "...SSSDSSSSDS...",
-    "...SSSSSSSSSS...",
-    "...SDSSSSDSSS...",
-    "...SSSSSSSSSS...",
-    "....SSSSSDSS....",
-    "....SSSSSSSS....",
-    ".....SSSSSS.....",
-    "................",
-    "................"
-  ],
-  baby: [
-    "................",
-    "................",
-    "................",
-    "................",
-    "................",
-    "......BBBB......",
-    ".....BBBBBB.....",
-    "....BWBBBBBB....",
-    "....BEBBBBEB....",
-    "....BEBBBBEB....",
-    "....CBBMMBBC....",
-    "....BBBBBBBB....",
-    ".....BBBBBB.....",
-    ".....D....D.....",
-    "................",
-    "................"
-  ],
-  child: [
-    "................",
-    "................",
-    "................",
-    ".......L........",
-    ".......B........",
-    ".....BBBBBB.....",
-    "....BWBBBBBB....",
-    "...BWBBBBBBBB...",
-    "...BBEEBBEEBB...",
-    "...BBEEBBEEBB...",
-    "...CBBBMMBBBC...",
-    "...BBBBBBBBBB...",
-    "....BBBBBBBB....",
-    "....DD....DD....",
-    "................",
-    "................"
-  ],
-  teen: [
-    "................",
-    "................",
-    "......L.L.......",
-    ".......B........",
-    "....B.BBBB.B....",
-    "....BBBBBBBB....",
-    "...BWBBBBBBBB...",
-    "..BWBBBBBBBBBB..",
-    "..BBBEEBBEEBBB..",
-    "..BBBEEBBEEBBB..",
-    "..BCBBBMMBBBCB..",
-    "..BBBBBBBBBBBB..",
-    "...BBBBBBBBBB...",
-    "....BBBBBBBB....",
-    "....DDD..DDD....",
-    "................"
-  ],
-  adult: [
-    "................",
-    "......LLL.......",
-    ".......B........",
-    "...B.BBBBBB.B...",
-    "...BBBBBBBBBB...",
-    "..BWBBBBBBBBBB..",
-    ".BWBBBBBBBBBBBB.",
-    ".BBBBEEBBBEEBBB.",
-    ".BBBBEEBBBEEBBB.",
-    "DBBCBBBMMMBBCBBD",
-    "DBBBBBBBBBBBBBBD",
-    ".BBBBBBBBBBBBBB.",
-    "..BBBBBBBBBBBB..",
-    "...BBBBBBBBBB...",
-    "...DDDD..DDDD...",
-    "................"
-  ],
-  elder: [
-    "................",
-    "......LLL.......",
-    ".......B........",
-    "...B.BBBBBB.B...",
-    "...BBBBBBBBBB...",
-    "..BWBBBBBBBBBB..",
-    ".BWBGGGBBGGGBBB.",
-    ".BBBBEEBBBEEBBB.",
-    ".BBBBBBBBBBBBBB.",
-    "DBBCBBBMMMBBCBBD",
-    "DBBBBBBBBBBBBBBD",
-    ".BBBBBBBBBBBBBB.",
-    "..BBBBBBBBBBBB..",
-    "...BBBBBBBBBB...",
-    "...DDDD..DDDD...",
-    "................"
-  ]
-};
-
 // src/pet-life.js
 var STAGES = [
   { stageName: "egg", minimumExperience: 0 },
-  { stageName: "baby", minimumExperience: 30 },
-  { stageName: "child", minimumExperience: 150 },
+  { stageName: "duckling", minimumExperience: 30 },
+  { stageName: "fledgling", minimumExperience: 150 },
   { stageName: "teen", minimumExperience: 400 },
-  { stageName: "adult", minimumExperience: 1e3 },
+  { stageName: "duck", minimumExperience: 1e3 },
   { stageName: "elder", minimumExperience: 2500 }
 ];
 var MAXIMUM_HEALTH = 100;
@@ -129,7 +16,7 @@ var GOOD_MEALS_TO_REVIVE = 3;
 var GHOST_CODING_DAYS_TO_DIE = 3;
 var REINVENTION_HEALTH_LOSS_MULTIPLIER = 1.5;
 var MAXIMUM_REMEMBERED_MEALS = 30;
-var PET_NAMES = ["Bit", "Pixel", "Nibble", "Byte", "Glitch", "Mochi", "Pip", "Tofu", "Ziggy", "Biscuit", "Noodle", "Sprocket"];
+var PET_NAMES = ["Quackers", "Puddles", "Waddles", "Nugget", "Bubbles", "Sunny", "Pickles", "Dumpling", "Mango", "Noodle", "Pip", "Biscuit"];
 var SLOP_CAUSES_BY_JUDGE_NAME = {
   duplication: "ate the same thing twice",
   reinvention: "grew a second head",
@@ -200,7 +87,7 @@ function eatVerdict(petState, verdict, nowMilliseconds) {
     }
     pet.happiness = clamp(pet.happiness + 10, 0, MAXIMUM_HAPPINESS);
     pet.goodMealStreak += 1;
-    speech ??= pet.goodMealStreak >= 3 ? `Yum! ${pet.goodMealStreak} clean meals in a row.` : "Yum! Clean code.";
+    speech ??= pet.goodMealStreak >= 3 ? `Quack! ${pet.goodMealStreak} clean meals in a row.` : "Quack! Clean code.";
   } else if (mealKind === "meh") {
     pet.happiness = clamp(pet.happiness - 3, 0, MAXIMUM_HAPPINESS);
     speech ??= firstReason ? `Meh. ${firstReason}` : "Meh.";
@@ -262,96 +149,247 @@ function statusSummaryOf(petState, nowMilliseconds) {
 }
 
 // src/pet-renderer.js
-var BODY_TOKENS_BY_STAGE_NAME = {
-  egg: ["--color-ink-soft", "#c4c4cc"],
-  baby: ["--color-here-amber", "#f2b23a"],
-  child: ["--color-agent-orange", "#e8875a"],
-  teen: ["--color-detail-blue", "#9fb4e0"],
-  adult: ["--color-merged-violet", "#a371f7"],
-  elder: ["--color-focus-blue", "#6a9cf0"]
+var SPRITE_SIZE = 64;
+var WATERLINE_ROW = 50;
+var DUCK_SHAPES_BY_STAGE_NAME = {
+  duckling: { bodyHalfWidth: 11, bodyHalfHeight: 7, headRadius: 9.5, beakLength: 5, eyeSize: 3, hasFluffTuft: true },
+  fledgling: { bodyHalfWidth: 14, bodyHalfHeight: 8.5, headRadius: 10, beakLength: 6, eyeSize: 3, hasFluffTuft: true },
+  teen: { bodyHalfWidth: 17, bodyHalfHeight: 10, headRadius: 11, beakLength: 7, eyeSize: 3, hasCurl: true },
+  duck: { bodyHalfWidth: 20, bodyHalfHeight: 11.5, headRadius: 12, beakLength: 8, eyeSize: 4, hasCurl: true },
+  elder: { bodyHalfWidth: 20, bodyHalfHeight: 11.5, headRadius: 12, beakLength: 8, eyeSize: 4, hasGlasses: true, hasWhiteTuft: true }
 };
-var SICK_TOKEN = ["--color-go-green", "#4ade80"];
-var EYE_TOKEN = ["--color-void", "#000000"];
-var HIGHLIGHT_TOKEN = ["--color-white", "#ffffff"];
-var CHEEK_TOKEN = ["--color-alarm-red", "#e05050"];
-var LEAF_TOKEN = ["--color-go-green", "#4ade80"];
-var GREY_TOKEN = ["--color-ink-muted", "#8a8a96"];
-var GHOST_TOKEN = ["--color-ink", "#ececf1"];
-var GHOST_OPACITY = 0.55;
-var BLINK_EVERY_FRAMES = 14;
-function tokenColor([tokenName, fallbackColor]) {
-  return getComputedStyle(document.documentElement).getPropertyValue(tokenName).trim() || fallbackColor;
+var DUCK_YELLOW = "#ffd43b";
+var DUCKLING_YELLOW = "#ffe680";
+var BEAK_ORANGE = "#ff8f1f";
+var EGG_CREAM = "#f6eedc";
+var NEST_BROWN = "#9a6a3a";
+var SICK_GREEN = "#8fbf3a";
+var GHOST_WHITE = "#f4f7ff";
+var EYE_COLOR = "#1b1424";
+var SPARKLE_COLOR = "#ffffff";
+var BLUSH_COLOR = "#ff8a8a";
+var MOUTH_COLOR = "#7a2230";
+var WATER_COLOR = "#5fb4ff";
+var SWEAT_COLOR = "#8fd0ff";
+var HEART_COLOR = "#ff5c7a";
+var GHOST_OPACITY = 0.85;
+var SUBMERGED_TINT = 0.45;
+var BLINK_EVERY_FRAMES = 16;
+var HEART_PIXELS = [".XX.XX.", "XXXXXXX", "XXXXXXX", ".XXXXX.", "..XXX..", "...X..."];
+var channelsOf = (hexColor) => hexColor.slice(1).match(/../g).map((channel) => parseInt(channel, 16));
+var hexOf = (channels) => `#${channels.map((channel) => Math.round(Math.max(0, Math.min(255, channel))).toString(16).padStart(2, "0")).join("")}`;
+var mixOf = (firstHex, secondHex, amount) => hexOf(channelsOf(firstHex).map((channel, index) => channel + (channelsOf(secondHex)[index] - channel) * amount));
+var lightOf = (hexColor, amount) => mixOf(hexColor, "#fffbea", amount);
+var darkOf = (hexColor, amount) => mixOf(hexColor, "#2a1530", amount);
+var paletteOf = (baseColor) => ({ base: baseColor, highlight: lightOf(baseColor, 0.55), shade: darkOf(baseColor, 0.22), deepShade: darkOf(baseColor, 0.42), outline: darkOf(baseColor, 0.85) });
+function createCanvasGrid() {
+  return { colors: Array.from({ length: SPRITE_SIZE }, () => Array(SPRITE_SIZE).fill(null)) };
 }
-function shadeOf(hexColor, amount) {
-  const channels = (hexColor.match(/^#?([0-9a-f]{6})$/i)?.[1] ?? "888888").match(/../g).map((channel) => parseInt(channel, 16));
-  const shaded = channels.map((channel) => Math.round(amount < 0 ? channel * (1 + amount) : channel + (255 - channel) * amount));
-  return `rgb(${shaded.join(" ")})`;
+function setPixel(grid, x, y, color) {
+  const [roundedX, roundedY] = [Math.round(x), Math.round(y)];
+  if (roundedX >= 0 && roundedY >= 0 && roundedX < SPRITE_SIZE && roundedY < SPRITE_SIZE) grid.colors[roundedY][roundedX] = color;
 }
-function drawPet(canvas, petState, frameNumber, momentaryMoodOrNull = null) {
-  const drawingContext = canvas.getContext("2d");
-  const pixelSize = Math.floor(canvas.width / SPRITE_SIZE);
-  const stageName = stageOf(petState).stageName;
-  const mood = momentaryMoodOrNull ?? moodOf(petState);
-  const bodyColor = tokenColor(mood === "sick" ? SICK_TOKEN : mood === "ghost" ? GHOST_TOKEN : BODY_TOKENS_BY_STAGE_NAME[stageName]);
-  const colorsBySlot = {
-    S: bodyColor,
-    B: mood === "sick" ? shadeOf(bodyColor, -0.35) : bodyColor,
-    D: shadeOf(bodyColor, -0.45),
-    W: tokenColor(HIGHLIGHT_TOKEN),
-    E: tokenColor(EYE_TOKEN),
-    M: tokenColor(EYE_TOKEN),
-    C: mood === "happy" ? tokenColor(CHEEK_TOKEN) : bodyColor,
-    L: tokenColor(LEAF_TOKEN),
-    G: tokenColor(GREY_TOKEN)
-  };
-  const isBlinking = frameNumber % BLINK_EVERY_FRAMES === 0 || mood === "sleeping";
-  const isMouthOpen = mood === "eating" && frameNumber % 2 === 0;
-  const verticalOffset = mood === "ghost" ? Math.round(Math.sin(frameNumber / 3) * 1.5) - 1 : stageName !== "egg" && frameNumber % 2 === 0 ? 1 : 0;
-  const eggWobble = stageName === "egg" && frameNumber % 8 === 0 ? 1 : 0;
-  drawingContext.clearRect(0, 0, canvas.width, canvas.height);
-  drawingContext.globalAlpha = mood === "ghost" ? GHOST_OPACITY : 1;
-  SPRITES_BY_STAGE_NAME[stageName].forEach((spriteRow, rowIndex) => {
-    if (mood === "ghost" && rowIndex >= SPRITE_SIZE - 3) return;
-    [...spriteRow].forEach((slotLetter, columnIndex) => {
-      if (slotLetter === ".") return;
-      let pixelColor = colorsBySlot[slotLetter];
-      if (slotLetter === "E" && isBlinking) pixelColor = rowIndex % 2 ? colorsBySlot.D : colorsBySlot.B;
-      if (slotLetter === "M" && !isMouthOpen && mood !== "happy" && columnIndex % 2) pixelColor = colorsBySlot.B;
-      drawingContext.fillStyle = pixelColor;
-      drawingContext.fillRect((columnIndex + eggWobble) * pixelSize, (rowIndex + verticalOffset) * pixelSize, pixelSize, pixelSize);
-    });
-  });
-  drawingContext.globalAlpha = 1;
-  if (mood === "sick") {
-    drawingContext.fillStyle = tokenColor(EYE_TOKEN);
-    for (const flyPhase of [0, Math.PI]) {
-      const flyAngle = frameNumber / 2 + flyPhase;
-      drawingContext.fillRect(Math.round((8 + Math.cos(flyAngle) * 6) * pixelSize), Math.round((4 + Math.sin(flyAngle) * 2) * pixelSize), pixelSize, pixelSize);
+var pixelAt = (grid, x, y) => grid.colors[y]?.[x] ?? null;
+function fillShadedEllipse(grid, centerX, centerY, halfWidth, halfHeight, palette, isEggShaped = false) {
+  for (let y = Math.floor(centerY - halfHeight - 1); y <= Math.ceil(centerY + halfHeight + 1); y++) {
+    for (let x = Math.floor(centerX - halfWidth - 1); x <= Math.ceil(centerX + halfWidth + 1); x++) {
+      const normalizedY = (y + 0.5 - centerY) / halfHeight;
+      const widthHere = isEggShaped ? halfWidth * (1 - 0.2 * Math.max(0, -normalizedY)) : halfWidth;
+      const normalizedX = (x + 0.5 - centerX) / widthHere;
+      if (normalizedX ** 2 + normalizedY ** 2 > 1) continue;
+      const facingLight = -(normalizedX * 0.5 + normalizedY * 0.85);
+      setPixel(grid, x, y, facingLight > 0.6 ? palette.highlight : facingLight < -0.72 ? palette.deepShade : facingLight < -0.3 ? palette.shade : palette.base);
     }
   }
-  if (mood === "sleeping") {
-    drawingContext.fillStyle = tokenColor(GREY_TOKEN);
-    drawingContext.font = `${pixelSize * 3}px ui-monospace, monospace`;
-    drawingContext.fillText("z", 12 * pixelSize, (3 - frameNumber % 3) * pixelSize + pixelSize * 2);
+}
+function fillTriangle(grid, [firstX, firstY], [secondX, secondY], [thirdX, thirdY], color) {
+  const sideOf = (pointX, pointY, [startX, startY], [endX, endY]) => (pointX - endX) * (startY - endY) - (startX - endX) * (pointY - endY);
+  for (let y = Math.floor(Math.min(firstY, secondY, thirdY)); y <= Math.ceil(Math.max(firstY, secondY, thirdY)); y++)
+    for (let x = Math.floor(Math.min(firstX, secondX, thirdX)); x <= Math.ceil(Math.max(firstX, secondX, thirdX)); x++) {
+      const sides = [sideOf(x + 0.5, y + 0.5, [firstX, firstY], [secondX, secondY]), sideOf(x + 0.5, y + 0.5, [secondX, secondY], [thirdX, thirdY]), sideOf(x + 0.5, y + 0.5, [thirdX, thirdY], [firstX, firstY])];
+      if (sides.every((side) => side >= 0) || sides.every((side) => side <= 0)) setPixel(grid, x, y, color);
+    }
+}
+function outlineGrid(grid, outlineColor) {
+  const outlinePixels = [];
+  for (let y = 0; y < SPRITE_SIZE; y++)
+    for (let x = 0; x < SPRITE_SIZE; x++)
+      if (!pixelAt(grid, x, y) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([stepX, stepY]) => pixelAt(grid, x + stepX, y + stepY))) outlinePixels.push([x, y]);
+  for (const [x, y] of outlinePixels) grid.colors[y][x] = outlineColor;
+}
+function drawEgg(grid, frameNumber) {
+  const eggRock = frameNumber % 12 < 2 ? frameNumber % 12 === 0 ? -1 : 1 : 0;
+  const palette = paletteOf(EGG_CREAM);
+  fillShadedEllipse(grid, 32 + eggRock, 36, 10, 13, palette, true);
+  for (const [spotX, spotY] of [[-4, -4], [3, -7], [5, 2], [-2, 5], [-6, 1]]) {
+    setPixel(grid, 32 + eggRock + spotX, 36 + spotY, palette.shade);
+    setPixel(grid, 33 + eggRock + spotX, 36 + spotY, palette.shade);
+    setPixel(grid, 32 + eggRock + spotX, 37 + spotY, palette.shade);
   }
+  outlineGrid(grid, palette.outline);
+  const nestPalette = paletteOf(NEST_BROWN);
+  for (let x = 19; x <= 45; x++) {
+    const curve = Math.round(((x - 32) / 13) ** 2 * 3);
+    setPixel(grid, x, 47 - curve, (x + frameNumber) % 5 === 0 ? nestPalette.highlight : nestPalette.base);
+    setPixel(grid, x, 48 - curve, nestPalette.shade);
+    setPixel(grid, x, 49 - curve, x % 3 === 0 ? nestPalette.base : nestPalette.deepShade);
+  }
+}
+function drawPet(canvas, petState, frameNumber, momentaryMoodOrNull = null) {
+  const stageName = stageOf(petState).stageName;
+  const mood = momentaryMoodOrNull ?? moodOf(petState);
+  const grid = createCanvasGrid();
+  const drawingContext = canvas.getContext("2d");
+  const pixelSize = canvas.width / SPRITE_SIZE;
+  drawingContext.clearRect(0, 0, canvas.width, canvas.height);
+  if (stageName === "egg") {
+    drawEgg(grid, frameNumber);
+    paintGrid(drawingContext, grid, pixelSize, 1);
+    if (mood === "sleeping") drawSleepingZ(drawingContext, frameNumber, pixelSize);
+    return;
+  }
+  const isGhost = mood === "ghost";
+  const duckShape = DUCK_SHAPES_BY_STAGE_NAME[stageName];
+  let bodyColor = isGhost ? GHOST_WHITE : stageName === "duckling" ? DUCKLING_YELLOW : DUCK_YELLOW;
+  let beakColor = isGhost ? mixOf(BEAK_ORANGE, GHOST_WHITE, 0.6) : BEAK_ORANGE;
+  if (mood === "sick") {
+    bodyColor = mixOf(bodyColor, SICK_GREEN, 0.5);
+    beakColor = mixOf(beakColor, SICK_GREEN, 0.35);
+  }
+  const bodyPalette = isGhost ? { ...paletteOf(bodyColor), shade: mixOf(bodyColor, "#b8c4e8", 0.45), deepShade: mixOf(bodyColor, "#8e9cc8", 0.55), outline: "#6f7bb0" } : paletteOf(bodyColor);
+  const beakPalette = paletteOf(beakColor);
+  const { bodyHalfWidth, bodyHalfHeight, headRadius, beakLength, eyeSize } = duckShape;
+  const bobOffset = isGhost ? Math.round(Math.sin(frameNumber / 3) * 2) - 6 : Math.round(Math.sin(frameNumber / (mood === "sleeping" ? 4 : 2)) * 0.8);
+  const bodyCenterX = 30 - (duckShape.bodyHalfWidth - 14) * 0.25;
+  const bodyCenterY = WATERLINE_ROW - bodyHalfHeight * 0.65 + bobOffset;
+  const headDroop = mood === "sick" || mood === "sleeping" ? 2 : 0;
+  const headCenterX = bodyCenterX + bodyHalfWidth * 0.38;
+  const headCenterY = bodyCenterY - bodyHalfHeight - headRadius * 0.42 + headDroop;
+  const tailBaseX = bodyCenterX - bodyHalfWidth * 0.78;
+  fillTriangle(grid, [tailBaseX, bodyCenterY - bodyHalfHeight * 0.05], [bodyCenterX - bodyHalfWidth * 1.12, bodyCenterY - bodyHalfHeight * 1.05], [tailBaseX + bodyHalfWidth * 0.3, bodyCenterY - bodyHalfHeight * 0.55], bodyPalette.shade);
+  fillShadedEllipse(grid, bodyCenterX, bodyCenterY, bodyHalfWidth, bodyHalfHeight, bodyPalette);
+  fillShadedEllipse(grid, headCenterX, headCenterY, headRadius, headRadius, bodyPalette);
+  const isBeakOpen = mood === "eating" ? frameNumber % 2 === 0 : mood === "happy";
+  const beakStartX = headCenterX + headRadius * 0.62;
+  const beakY = headCenterY + headRadius * 0.18;
+  fillShadedEllipse(grid, beakStartX + beakLength * 0.55, beakY, beakLength * 0.75, 2.4, beakPalette);
+  fillShadedEllipse(grid, beakStartX + beakLength * 0.45, beakY + (isBeakOpen ? 4 : 2.6), beakLength * 0.6, 1.7, { ...beakPalette, base: beakPalette.shade, highlight: beakPalette.base });
+  if (isGhost) {
+    const hemRow = Math.round(bodyCenterY + bodyHalfHeight);
+    for (let x = 0; x < SPRITE_SIZE; x++) if ((x + Math.floor(frameNumber / 2)) % 6 < 3) {
+      for (let y = hemRow - 2; y <= hemRow + 1; y++) if (pixelAt(grid, x, y)) grid.colors[y][x] = null;
+    }
+  }
+  if (duckShape.hasFluffTuft || duckShape.hasCurl || duckShape.hasWhiteTuft) {
+    const tuftColor = duckShape.hasWhiteTuft ? "#f4f4fa" : bodyPalette.base;
+    const tuftTopY = headCenterY - headRadius;
+    const tuftPixels = duckShape.hasCurl ? [[0, 0], [0, -1], [1, -2], [2, -2], [3, -1], [2, 0]] : [[-2, 0], [-2, -1], [0, 0], [0, -1], [0, -2], [2, 0], [2, -1]];
+    for (const [offsetX, offsetY] of tuftPixels) setPixel(grid, headCenterX - 1 + offsetX, tuftTopY + offsetY, tuftColor);
+  }
+  outlineGrid(grid, bodyPalette.outline);
+  if (isBeakOpen) for (let x = Math.round(beakStartX); x < beakStartX + beakLength * 0.9; x++) for (let y = Math.round(beakY + 2); y <= beakY + 2.6; y++) setPixel(grid, x, y, MOUTH_COLOR);
+  const isWingRaised = (mood === "happy" || mood === "eating") && frameNumber % 2 === 0;
+  const wingCenterX = bodyCenterX - bodyHalfWidth * 0.12;
+  const wingCenterY = bodyCenterY - bodyHalfHeight * 0.05 - (isWingRaised ? 2 : 0);
+  const wingHalfWidth = bodyHalfWidth * 0.5;
+  const wingHalfHeight = bodyHalfHeight * 0.42;
+  for (let y = Math.floor(wingCenterY - wingHalfHeight); y <= Math.ceil(wingCenterY + wingHalfHeight); y++)
+    for (let x = Math.floor(wingCenterX - wingHalfWidth); x <= Math.ceil(wingCenterX + wingHalfWidth); x++) {
+      const normalizedX = (x + 0.5 - wingCenterX) / wingHalfWidth;
+      const normalizedY = (y + 0.5 - wingCenterY) / (wingHalfHeight * (1 - 0.45 * Math.max(0, -normalizedX)));
+      const distance = normalizedX ** 2 + normalizedY ** 2;
+      if (distance > 1) continue;
+      setPixel(grid, x, y, distance > 0.62 && normalizedY > -0.2 ? bodyPalette.deepShade : normalizedY < -0.45 ? bodyPalette.highlight : bodyPalette.shade);
+    }
+  const eyeX = Math.round(headCenterX + headRadius * 0.18);
+  const eyeY = Math.round(headCenterY - headRadius * 0.3);
+  const isBlinking = mood === "sleeping" || frameNumber % BLINK_EVERY_FRAMES === 0;
+  if (mood === "happy") {
+    for (const [offsetX, offsetY] of [[-1, 1], [0, 0], [1, -1], [2, -1], [3, 0], [4, 1]]) setPixel(grid, eyeX - 1 + offsetX, eyeY + 1 + offsetY, EYE_COLOR);
+  } else if (mood === "sick") {
+    for (let step = 0; step < 4; step++) {
+      setPixel(grid, eyeX - 1 + step, eyeY + step, EYE_COLOR);
+      setPixel(grid, eyeX + 2 - step, eyeY + step, EYE_COLOR);
+    }
+  } else if (isBlinking) {
+    for (let offsetX = -1; offsetX < eyeSize; offsetX++) setPixel(grid, eyeX + offsetX, eyeY + eyeSize - 1 + (offsetX === -1 || offsetX === eyeSize - 1 ? -1 : 0), EYE_COLOR);
+  } else {
+    for (let offsetY = 0; offsetY < eyeSize + 1; offsetY++) for (let offsetX = 0; offsetX < eyeSize; offsetX++) setPixel(grid, eyeX + offsetX, eyeY + offsetY, EYE_COLOR);
+    if (!isGhost) {
+      setPixel(grid, eyeX, eyeY, SPARKLE_COLOR);
+      if (eyeSize > 3) setPixel(grid, eyeX + 1, eyeY, SPARKLE_COLOR);
+      setPixel(grid, eyeX + eyeSize - 1, eyeY + eyeSize - 1, mixOf(EYE_COLOR, SPARKLE_COLOR, 0.5));
+    }
+  }
+  if (duckShape.hasGlasses) {
+    const lensRadius = eyeSize + 1;
+    for (let angle = 0; angle < Math.PI * 2; angle += 0.15) setPixel(grid, eyeX + eyeSize / 2 - 0.5 + Math.cos(angle) * lensRadius, eyeY + eyeSize / 2 + Math.sin(angle) * lensRadius, "#3a3550");
+    for (let x = Math.round(eyeX + eyeSize / 2 + lensRadius); x <= beakStartX; x++) setPixel(grid, x, eyeY + eyeSize / 2 - 1, "#3a3550");
+    for (let x = eyeX - 1; x <= eyeX + eyeSize; x++) setPixel(grid, x, eyeY - lensRadius - 1, "#f4f4fa");
+  }
+  if (!isGhost && mood !== "sick") for (let offsetX = 0; offsetX < 3; offsetX++) for (let offsetY = 0; offsetY < 2; offsetY++) setPixel(grid, eyeX + offsetX + 1, eyeY + eyeSize + 3 + offsetY, mixOf(bodyColor, BLUSH_COLOR, mood === "happy" ? 0.75 : 0.5));
+  if (mood === "sick") for (const [offsetX, offsetY] of [[0, 0], [0, 1], [-1, 2], [0, 2], [1, 2]]) setPixel(grid, headCenterX - headRadius * 0.55 + offsetX, headCenterY - headRadius * 0.6 + offsetY, SWEAT_COLOR);
+  if (!isGhost) {
+    setPixel(grid, headCenterX - headRadius * 0.5, headCenterY - headRadius * 0.45, "#ffffff");
+    setPixel(grid, headCenterX - headRadius * 0.5 + 1, headCenterY - headRadius * 0.6, "#ffffff");
+    setPixel(grid, bodyCenterX - bodyHalfWidth * 0.55, bodyCenterY - bodyHalfHeight * 0.45, "#ffffff");
+  }
+  if (!isGhost) {
+    for (let y = WATERLINE_ROW; y < SPRITE_SIZE; y++) for (let x = 0; x < SPRITE_SIZE; x++) if (pixelAt(grid, x, y)) grid.colors[y][x] = mixOf(grid.colors[y][x], WATER_COLOR, SUBMERGED_TINT + (y - WATERLINE_ROW) * 0.08);
+    const waterStartX = Math.round(bodyCenterX - bodyHalfWidth - 6);
+    const waterEndX = Math.round(beakStartX + beakLength + 3);
+    for (let x = waterStartX; x <= waterEndX; x++) if ((x + frameNumber) % 7 < 5) setPixel(grid, x, WATERLINE_ROW, pixelAt(grid, x, WATERLINE_ROW) ? lightOf(WATER_COLOR, 0.5) : WATER_COLOR);
+    for (let x = waterStartX + 4; x <= waterEndX - 4; x++) if ((x - frameNumber) % 9 < 4) setPixel(grid, x, WATERLINE_ROW + 3, mixOf(WATER_COLOR, "#ffffff", 0.2));
+  }
+  paintGrid(drawingContext, grid, pixelSize, isGhost ? GHOST_OPACITY : 1);
+  if (mood === "happy" && frameNumber % 8 < 5) {
+    drawingContext.fillStyle = HEART_COLOR;
+    const heartTopY = 8 - frameNumber % 8;
+    HEART_PIXELS.forEach((heartRow, rowIndex) => [...heartRow].forEach((heartPixel, columnIndex) => heartPixel === "X" && drawingContext.fillRect((8 + columnIndex) * pixelSize, (heartTopY + rowIndex) * pixelSize, pixelSize, pixelSize)));
+  }
+  if (mood === "sick") {
+    drawingContext.fillStyle = EYE_COLOR;
+    for (const flyPhase of [0, Math.PI]) {
+      const flyAngle = frameNumber / 2 + flyPhase;
+      const flyX = Math.round(headCenterX + Math.cos(flyAngle) * (headRadius + 7));
+      const flyY = Math.round(headCenterY - headRadius + Math.sin(flyAngle) * 4);
+      drawingContext.fillRect(flyX * pixelSize, flyY * pixelSize, pixelSize * 2, pixelSize * 2);
+      drawingContext.fillStyle = "#c8d0e0";
+      drawingContext.fillRect((flyX - 1 + frameNumber % 2) * pixelSize, (flyY - 1) * pixelSize, pixelSize, pixelSize);
+      drawingContext.fillStyle = EYE_COLOR;
+    }
+  }
+  if (mood === "sleeping") drawSleepingZ(drawingContext, frameNumber, pixelSize);
+}
+function paintGrid(drawingContext, grid, pixelSize, opacity) {
+  drawingContext.globalAlpha = opacity;
+  grid.colors.forEach((gridRow, y) => gridRow.forEach((pixelColor, x) => pixelColor && (drawingContext.fillStyle = pixelColor, drawingContext.fillRect(x * pixelSize, y * pixelSize, pixelSize, pixelSize))));
+  drawingContext.globalAlpha = 1;
+}
+function drawSleepingZ(drawingContext, frameNumber, pixelSize) {
+  drawingContext.fillStyle = "#9aa3c0";
+  drawingContext.font = `bold ${pixelSize * 9}px ui-monospace, monospace`;
+  drawingContext.fillText("z", (48 + frameNumber % 3) * pixelSize, (16 - frameNumber % 3 * 3) * pixelSize);
+  drawingContext.font = `bold ${pixelSize * 6}px ui-monospace, monospace`;
+  drawingContext.fillText("z", (55 - frameNumber % 2) * pixelSize, (8 - frameNumber % 3 * 2) * pixelSize);
 }
 
 // src/pet-stats.js
 var STATS_CSS = `
-.code-pet-stats{display:flex;flex-direction:column;gap:16px;padding:20px;max-width:520px;color:var(--color-ink,#ececf1);font:13px/1.5 -apple-system,BlinkMacSystemFont,sans-serif}
-.code-pet-stats-header{display:flex;align-items:center;gap:16px}
-.code-pet-stats-header canvas{image-rendering:pixelated;width:96px;height:96px}
-.code-pet-stats h2{margin:0;font-size:18px}
-.code-pet-name-field{font:inherit;color:inherit;background:transparent;border:0;border-bottom:1px dashed var(--color-line-strong,#3a3a42);padding:0;width:12em}
-.code-pet-name-field:focus{outline:none;border-bottom-color:var(--color-focus-blue,#6a9cf0)}
-.code-pet-stats-subtitle{color:var(--color-ink-muted,#8a8a96)}
-.code-pet-meter{display:grid;grid-template-columns:90px 1fr 48px;align-items:center;gap:8px}
-.code-pet-meter-track{height:8px;border-radius:4px;background:var(--color-field,#1a1a20);overflow:hidden}
-.code-pet-meter-fill{height:100%;border-radius:4px}
-.code-pet-meals{display:flex;flex-direction:column;gap:4px;margin:0;padding:0;list-style:none}
-.code-pet-meal{display:flex;gap:8px;color:var(--color-ink-soft,#c4c4cc)}
-.code-pet-meal-score{width:40px;text-align:right;font-variant-numeric:tabular-nums}
-.code-pet-stats h3{margin:0;font-size:13px;color:var(--color-ink-muted,#8a8a96);font-weight:500}
+.ducky-stats{display:flex;flex-direction:column;gap:16px;padding:20px;max-width:520px;color:var(--color-ink,#ececf1);font:13px/1.5 -apple-system,BlinkMacSystemFont,sans-serif}
+.ducky-stats-header{display:flex;align-items:center;gap:16px}
+.ducky-stats-header canvas{image-rendering:pixelated;width:128px;height:128px}
+.ducky-stats h2{margin:0;font-size:18px}
+.ducky-name-field{font:inherit;color:inherit;background:transparent;border:0;border-bottom:1px dashed var(--color-line-strong,#3a3a42);padding:0;width:12em}
+.ducky-name-field:focus{outline:none;border-bottom-color:var(--color-focus-blue,#6a9cf0)}
+.ducky-stats-subtitle{color:var(--color-ink-muted,#8a8a96)}
+.ducky-meter{display:grid;grid-template-columns:90px 1fr 48px;align-items:center;gap:8px}
+.ducky-meter-track{height:8px;border-radius:4px;background:var(--color-field,#1a1a20);overflow:hidden}
+.ducky-meter-fill{height:100%;border-radius:4px}
+.ducky-meals{display:flex;flex-direction:column;gap:4px;margin:0;padding:0;list-style:none}
+.ducky-meal{display:flex;gap:8px;color:var(--color-ink-soft,#c4c4cc)}
+.ducky-meal-score{width:40px;text-align:right;font-variant-numeric:tabular-nums}
+.ducky-stats h3{margin:0;font-size:13px;color:var(--color-ink-muted,#8a8a96);font-weight:500}
 `;
 var MOOD_TEXTS = { happy: "Happy", calm: "Calm", sick: "Sick", ghost: "A ghost" };
 var MEAL_TEXTS = { good: "Clean meal", meh: "Meh", slop: "Slop" };
@@ -364,9 +402,9 @@ function element(tagName, className, textContent) {
   return createdElement;
 }
 function meter(label, value, maximum, colorToken) {
-  const meterRow = element("div", "code-pet-meter");
-  const meterTrack = element("div", "code-pet-meter-track");
-  const meterFill = element("div", "code-pet-meter-fill");
+  const meterRow = element("div", "ducky-meter");
+  const meterTrack = element("div", "ducky-meter-track");
+  const meterFill = element("div", "ducky-meter-fill");
   meterFill.style.width = `${Math.round(value / maximum * 100)}%`;
   meterFill.style.background = `var(${colorToken})`;
   meterTrack.append(meterFill);
@@ -398,17 +436,17 @@ function scoreSparkline(meals) {
 function renderPetStats(containerElement, petState, nowMilliseconds, onRenameOrNull = null) {
   containerElement.replaceChildren();
   const style = element("style", "", STATS_CSS);
-  const stats = element("div", "code-pet-stats");
-  const header = element("div", "code-pet-stats-header");
+  const stats = element("div", "ducky-stats");
+  const header = element("div", "ducky-stats-header");
   const canvas = element("canvas");
-  canvas.width = canvas.height = 96;
+  canvas.width = canvas.height = 128;
   drawPet(canvas, petState, 1);
   const titles = element("div");
   const stageName = stageOf(petState).stageName;
   const nextStage = nextStageOf(petState);
   const nameElement = element("h2", "", petState.petName);
   if (onRenameOrNull) {
-    const nameField = element("input", "code-pet-name-field");
+    const nameField = element("input", "ducky-name-field");
     nameField.value = petState.petName;
     nameField.maxLength = 24;
     nameField.setAttribute("aria-label", "Pet name");
@@ -417,37 +455,37 @@ function renderPetStats(containerElement, petState, nowMilliseconds, onRenameOrN
   }
   titles.append(
     nameElement,
-    element("div", "code-pet-stats-subtitle", `${stageName[0].toUpperCase()}${stageName.slice(1)} \xB7 ${MOOD_TEXTS[moodOf(petState)]} \xB7 ${ageInDaysOf(petState, nowMilliseconds)} days old`),
-    element("div", "code-pet-stats-subtitle", nextStage ? `${nextStage.minimumExperience - petState.experience} XP to ${nextStage.stageName}` : "Fully grown")
+    element("div", "ducky-stats-subtitle", `${stageName[0].toUpperCase()}${stageName.slice(1)} \xB7 ${MOOD_TEXTS[moodOf(petState)]} \xB7 ${ageInDaysOf(petState, nowMilliseconds)} days old`),
+    element("div", "ducky-stats-subtitle", nextStage ? `${nextStage.minimumExperience - petState.experience} XP to ${nextStage.stageName}` : "Fully grown")
   );
   header.append(canvas, titles);
   stats.append(
     header,
     meter("Health", petState.health, MAXIMUM_HEALTH, "--color-go-green"),
     meter("Happiness", petState.happiness, MAXIMUM_HAPPINESS, "--color-here-amber"),
-    element("div", "code-pet-stats-subtitle", `${petState.experience} XP \xB7 ${petState.goodMealStreak} clean meals in a row${petState.isGhost ? ` \xB7 ${3 - petState.goodMealStreak} more to come back` : ""}`)
+    element("div", "ducky-stats-subtitle", `${petState.experience} XP \xB7 ${petState.goodMealStreak} clean meals in a row${petState.isGhost ? ` \xB7 ${3 - petState.goodMealStreak} more to come back` : ""}`)
   );
   if (petState.meals.length) {
-    const meals = element("ul", "code-pet-meals");
+    const meals = element("ul", "ducky-meals");
     for (const meal of petState.meals.slice(0, 10)) {
-      const mealRow = element("li", "code-pet-meal");
-      mealRow.append(element("span", "code-pet-meal-score", `${meal.score}`), element("span", "", meal.cause ? `${MEAL_TEXTS[meal.mealKind]}: ${meal.cause}` : MEAL_TEXTS[meal.mealKind]));
+      const mealRow = element("li", "ducky-meal");
+      mealRow.append(element("span", "ducky-meal-score", `${meal.score}`), element("span", "", meal.cause ? `${MEAL_TEXTS[meal.mealKind]}: ${meal.cause}` : MEAL_TEXTS[meal.mealKind]));
       meals.append(mealRow);
     }
     stats.append(element("h3", "", "Meals"), scoreSparkline(petState.meals), meals);
-  } else stats.append(element("div", "code-pet-stats-subtitle", "No meals yet. Finish an agent run and HLDE's code health judges will feed it."));
+  } else stats.append(element("div", "ducky-stats-subtitle", "No meals yet. Finish an agent run and HLDE's code health judges will feed it."));
   containerElement.append(style, stats);
 }
 function renderGraveyard(containerElement, tombstones) {
   containerElement.replaceChildren();
-  const stats = element("div", "code-pet-stats");
+  const stats = element("div", "ducky-stats");
   stats.append(element("h2", "", "Graveyard"));
-  if (!tombstones.length) stats.append(element("div", "code-pet-stats-subtitle", "Nobody here yet. Keep it that way."));
+  if (!tombstones.length) stats.append(element("div", "ducky-stats-subtitle", "Nobody here yet. Keep it that way."));
   for (const tombstone of tombstones) {
     const tombstoneRow = element("div");
     tombstoneRow.append(
       element("div", "", `\u{1FAA6} ${tombstone.petName}, ${tombstone.stageName}`),
-      element("div", "code-pet-stats-subtitle", `${tombstone.ageInDays} days, ${tombstone.experience} XP. Died of ${tombstone.causeOfDeath} on ${new Date(tombstone.diedAtMilliseconds).toLocaleDateString()}.`)
+      element("div", "ducky-stats-subtitle", `${tombstone.ageInDays} days, ${tombstone.experience} XP. Died of ${tombstone.causeOfDeath} on ${new Date(tombstone.diedAtMilliseconds).toLocaleDateString()}.`)
     );
     stats.append(tombstoneRow);
   }
@@ -456,7 +494,7 @@ function renderGraveyard(containerElement, tombstones) {
 
 // src/pet-shared.js
 var PET_STATE_SETTING_KEY = "petState";
-var PET_CANVAS_PIXELS = 96;
+var PET_CANVAS_PIXELS = 128;
 var ON_DEMAND_REVIEW_RUN_ID_PREFIX = "review-";
 function isRealAgentRunVerdict(verdict) {
   return typeof verdict?.runId === "string" && !verdict.runId.startsWith(ON_DEMAND_REVIEW_RUN_ID_PREFIX) && typeof verdict.score === "number";
@@ -478,13 +516,13 @@ var DRAG_THRESHOLD_PIXELS = 4;
 var DEFAULT_MARGIN_PIXELS = 24;
 var STATUS_BAR_CLEARANCE_PIXELS = 40;
 var OVERLAY_CSS = `
-.code-pet{position:fixed;display:flex;flex-direction:column;align-items:center;user-select:none;-webkit-user-select:none;cursor:grab;touch-action:none}
-.code-pet[data-dragging]{cursor:grabbing}
-.code-pet canvas{width:${PET_CANVAS_PIXELS}px;height:${PET_CANVAS_PIXELS}px;image-rendering:pixelated}
-.code-pet-bubble{position:absolute;bottom:calc(100% - 8px);max-width:220px;width:max-content;padding:6px 10px;border-radius:10px;background:var(--color-raised,#121217);color:var(--color-ink,#ececf1);box-shadow:0 0 0 1px var(--color-line-strong,#3a3a42),0 8px 24px rgb(0 0 0 / .4);font:12px/1.4 -apple-system,BlinkMacSystemFont,sans-serif;pointer-events:none}
-.code-pet[data-bubble-side=left] .code-pet-bubble{right:0}
-.code-pet[data-bubble-side=right] .code-pet-bubble{left:0}
-.code-pet-bubble[hidden]{display:none}
+.ducky{position:fixed;display:flex;flex-direction:column;align-items:center;user-select:none;-webkit-user-select:none;cursor:grab;touch-action:none}
+.ducky[data-dragging]{cursor:grabbing}
+.ducky canvas{width:${PET_CANVAS_PIXELS}px;height:${PET_CANVAS_PIXELS}px;image-rendering:pixelated}
+.ducky-bubble{position:absolute;bottom:calc(100% - 8px);max-width:220px;width:max-content;padding:6px 10px;border-radius:10px;background:var(--color-raised,#121217);color:var(--color-ink,#ececf1);box-shadow:0 0 0 1px var(--color-line-strong,#3a3a42),0 8px 24px rgb(0 0 0 / .4);font:12px/1.4 -apple-system,BlinkMacSystemFont,sans-serif;pointer-events:none}
+.ducky[data-bubble-side=left] .ducky-bubble{right:0}
+.ducky[data-bubble-side=right] .ducky-bubble{left:0}
+.ducky-bubble[hidden]{display:none}
 `;
 function activate(hlde) {
   let petState = null;
@@ -499,10 +537,10 @@ function activate(hlde) {
   const repaintListeners = /* @__PURE__ */ new Set();
   const repaint = () => repaintListeners.forEach((listener) => listener());
   const petElement = document.createElement("div");
-  petElement.className = "code-pet";
-  petElement.title = "Your code pet. Drag it, click to pet it, double-click for stats.";
+  petElement.className = "ducky";
+  petElement.title = "Ducky. Drag it, click to pet it, double-click for stats.";
   const bubble = document.createElement("div");
-  bubble.className = "code-pet-bubble";
+  bubble.className = "ducky-bubble";
   bubble.hidden = true;
   bubble.setAttribute("role", "status");
   const canvas = document.createElement("canvas");
@@ -650,21 +688,21 @@ function activate(hlde) {
   };
   registerLivePane("pet", "Pet", (containerElement) => petState && renderPetStats(containerElement, petState, Date.now(), renamePet));
   registerLivePane("graveyard", "Graveyard", async (containerElement) => renderGraveyard(containerElement, await hlde.settings.get(GRAVEYARD_SETTING_KEY) ?? []));
-  hlde.commands.register({ id: "show-stats", title: "Code Pet: Show Stats", run: () => hlde.panes.open("pet") });
-  hlde.commands.register({ id: "show-graveyard", title: "Code Pet: Show Graveyard", run: () => hlde.panes.open("graveyard") });
+  hlde.commands.register({ id: "show-stats", title: "Ducky: Show Stats", run: () => hlde.panes.open("pet") });
+  hlde.commands.register({ id: "show-graveyard", title: "Ducky: Show Graveyard", run: () => hlde.panes.open("graveyard") });
   hlde.commands.register({
     id: "toggle",
-    title: "Code Pet: Hide or Show",
+    title: "Ducky: Hide or Show",
     run: () => {
       isHidden = !isHidden;
       void saveSetting(HIDDEN_SETTING_KEY, isHidden);
       showOrHidePet();
     }
   });
-  hlde.commands.register({ id: "rename", title: "Code Pet: Rename", run: () => hlde.panes.open("pet") });
+  hlde.commands.register({ id: "rename", title: "Ducky: Rename", run: () => hlde.panes.open("pet") });
   hlde.agentTools.register({
     name: "status",
-    description: "How the developer's Code Pet is doing. It eats HLDE's code-health verdict on each finished agent run: clean, small changes make it grow; duplication, scope creep, reinvented features and changes that fail the validator make it sick, then a ghost. Returns its stage, mood, health, happiness, XP and latest meals with what made it sick.",
+    description: "How the developer's Ducky is doing. It eats HLDE's code-health verdict on each finished agent run: clean, small changes make it grow; duplication, scope creep, reinvented features and changes that fail the validator make it sick, then a ghost. Returns its stage, mood, health, happiness, XP and latest meals with what made it sick.",
     inputSchema: { type: "object", properties: {} },
     run: async () => JSON.stringify(statusSummaryOf(petState, Date.now()), null, 2)
   });
@@ -685,8 +723,8 @@ function activate(hlde) {
       say("An egg appeared. Finish an agent run with clean code to hatch it.");
     } else for (const verdict of recentVerdicts) await eat(verdict, true);
     repaint();
-    hlde.log(`Code Pet is ready: ${petState.petName}, ${petState.health} health`);
-  })().catch((error) => hlde.log("Code Pet could not start:", error));
+    hlde.log(`Ducky is ready: ${petState.petName}, ${petState.health} health`);
+  })().catch((error) => hlde.log("Ducky could not start:", error));
   return () => {
     clearInterval(animationTimer);
     clearTimeout(speechTimer);

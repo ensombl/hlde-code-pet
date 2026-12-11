@@ -1,4 +1,4 @@
-// Code Pet on the desktop: it owns the simulation, eats every judged agent run, and floats over HLDE.
+// Ducky on the desktop: it owns the simulation, eats every judged agent run, and floats over HLDE.
 import { drawPet } from "./pet-renderer.js";
 import { eatVerdict, hatchNewEgg, moodOf, statusSummaryOf, MAXIMUM_HAPPINESS } from "./pet-life.js";
 import { renderGraveyard, renderPetStats } from "./pet-stats.js";
@@ -22,13 +22,13 @@ const DEFAULT_MARGIN_PIXELS = 24;
 const STATUS_BAR_CLEARANCE_PIXELS = 40;
 
 const OVERLAY_CSS = `
-.code-pet{position:fixed;display:flex;flex-direction:column;align-items:center;user-select:none;-webkit-user-select:none;cursor:grab;touch-action:none}
-.code-pet[data-dragging]{cursor:grabbing}
-.code-pet canvas{width:${PET_CANVAS_PIXELS}px;height:${PET_CANVAS_PIXELS}px;image-rendering:pixelated}
-.code-pet-bubble{position:absolute;bottom:calc(100% - 8px);max-width:220px;width:max-content;padding:6px 10px;border-radius:10px;background:var(--color-raised,#121217);color:var(--color-ink,#ececf1);box-shadow:0 0 0 1px var(--color-line-strong,#3a3a42),0 8px 24px rgb(0 0 0 / .4);font:12px/1.4 -apple-system,BlinkMacSystemFont,sans-serif;pointer-events:none}
-.code-pet[data-bubble-side=left] .code-pet-bubble{right:0}
-.code-pet[data-bubble-side=right] .code-pet-bubble{left:0}
-.code-pet-bubble[hidden]{display:none}
+.ducky{position:fixed;display:flex;flex-direction:column;align-items:center;user-select:none;-webkit-user-select:none;cursor:grab;touch-action:none}
+.ducky[data-dragging]{cursor:grabbing}
+.ducky canvas{width:${PET_CANVAS_PIXELS}px;height:${PET_CANVAS_PIXELS}px;image-rendering:pixelated}
+.ducky-bubble{position:absolute;bottom:calc(100% - 8px);max-width:220px;width:max-content;padding:6px 10px;border-radius:10px;background:var(--color-raised,#121217);color:var(--color-ink,#ececf1);box-shadow:0 0 0 1px var(--color-line-strong,#3a3a42),0 8px 24px rgb(0 0 0 / .4);font:12px/1.4 -apple-system,BlinkMacSystemFont,sans-serif;pointer-events:none}
+.ducky[data-bubble-side=left] .ducky-bubble{right:0}
+.ducky[data-bubble-side=right] .ducky-bubble{left:0}
+.ducky-bubble[hidden]{display:none}
 `;
 
 export default function activate(hlde) {
@@ -46,10 +46,10 @@ export default function activate(hlde) {
   const repaint = () => repaintListeners.forEach((listener) => listener());
 
   const petElement = document.createElement("div");
-  petElement.className = "code-pet";
-  petElement.title = "Your code pet. Drag it, click to pet it, double-click for stats.";
+  petElement.className = "ducky";
+  petElement.title = "Ducky. Drag it, click to pet it, double-click for stats.";
   const bubble = document.createElement("div");
-  bubble.className = "code-pet-bubble";
+  bubble.className = "ducky-bubble";
   bubble.hidden = true;
   bubble.setAttribute("role", "status");
   const canvas = document.createElement("canvas");
@@ -209,11 +209,11 @@ export default function activate(hlde) {
   registerLivePane("pet", "Pet", (containerElement) => petState && renderPetStats(containerElement, petState, Date.now(), renamePet));
   registerLivePane("graveyard", "Graveyard", async (containerElement) => renderGraveyard(containerElement, (await hlde.settings.get(GRAVEYARD_SETTING_KEY)) ?? []));
 
-  hlde.commands.register({ id: "show-stats", title: "Code Pet: Show Stats", run: () => hlde.panes.open("pet") });
-  hlde.commands.register({ id: "show-graveyard", title: "Code Pet: Show Graveyard", run: () => hlde.panes.open("graveyard") });
+  hlde.commands.register({ id: "show-stats", title: "Ducky: Show Stats", run: () => hlde.panes.open("pet") });
+  hlde.commands.register({ id: "show-graveyard", title: "Ducky: Show Graveyard", run: () => hlde.panes.open("graveyard") });
   hlde.commands.register({
     id: "toggle",
-    title: "Code Pet: Hide or Show",
+    title: "Ducky: Hide or Show",
     run: () => {
       isHidden = !isHidden;
       void saveSetting(HIDDEN_SETTING_KEY, isHidden);
@@ -221,12 +221,12 @@ export default function activate(hlde) {
     },
   });
   // The webview never shows window.prompt, so the name is edited in the Pet pane.
-  hlde.commands.register({ id: "rename", title: "Code Pet: Rename", run: () => hlde.panes.open("pet") });
+  hlde.commands.register({ id: "rename", title: "Ducky: Rename", run: () => hlde.panes.open("pet") });
 
   hlde.agentTools.register({
     name: "status",
     description:
-      "How the developer's Code Pet is doing. It eats HLDE's code-health verdict on each finished agent run: clean, small changes make it grow; duplication, scope creep, reinvented features and changes that fail the validator make it sick, then a ghost. Returns its stage, mood, health, happiness, XP and latest meals with what made it sick.",
+      "How the developer's Ducky is doing. It eats HLDE's code-health verdict on each finished agent run: clean, small changes make it grow; duplication, scope creep, reinvented features and changes that fail the validator make it sick, then a ghost. Returns its stage, mood, health, happiness, XP and latest meals with what made it sick.",
     inputSchema: { type: "object", properties: {} },
     run: async () => JSON.stringify(statusSummaryOf(petState, Date.now()), null, 2),
   });
@@ -250,8 +250,8 @@ export default function activate(hlde) {
       say("An egg appeared. Finish an agent run with clean code to hatch it.");
     } else for (const verdict of recentVerdicts) await eat(verdict, true);
     repaint();
-    hlde.log(`Code Pet is ready: ${petState.petName}, ${petState.health} health`);
-  })().catch((error) => hlde.log("Code Pet could not start:", error));
+    hlde.log(`Ducky is ready: ${petState.petName}, ${petState.health} health`);
+  })().catch((error) => hlde.log("Ducky could not start:", error));
 
   return () => {
     clearInterval(animationTimer);
