@@ -93,6 +93,7 @@ function eatVerdict(petState, verdict, nowMilliseconds) {
     speech ??= pet.goodMealStreak >= 3 ? `Quack! ${pet.goodMealStreak} clean meals in a row.` : "Quack! Clean code.";
   } else if (mealKind === "meh") {
     pet.happiness = clamp(pet.happiness - 3, 0, MAXIMUM_HAPPINESS);
+    pet.goodMealStreak = 0;
     speech ??= firstReason ? `Meh. ${firstReason}` : "Meh.";
   } else {
     const healthLoss = Math.abs(score) / 4 * (judgeName === "reinvention" ? REINVENTION_HEALTH_LOSS_MULTIPLIER : 1);
@@ -610,6 +611,10 @@ var OVERLAY_CSS = `
 function activate(hlde) {
   let petState = null;
   let eatenRunIds = [];
+  let graveyard = [];
+  let isDisposed = false;
+  let mealQueue = Promise.resolve();
+  const queueMeal = (mealStep) => mealQueue = mealQueue.then(() => !isDisposed && mealStep()).catch((error) => hlde.log("Could not eat a verdict:", error));
   let speechTimer = 0;
   let momentaryMoodOrNull = null;
   let momentaryMoodTimer = 0;
@@ -649,15 +654,16 @@ function activate(hlde) {
     void saveSetting(PET_STATE_SETTING_KEY, petState);
     repaint();
   };
-  const eat = async (verdict, isCatchingUp) => {
+  const eat = (verdict, isCatchingUp) => {
     if (!isRealAgentRunVerdict(verdict) || eatenRunIds.includes(verdict.runId)) return;
     eatenRunIds = [verdict.runId, ...eatenRunIds].slice(0, MAXIMUM_EATEN_RUN_IDS);
     void saveSetting(EATEN_RUN_IDS_SETTING_KEY, eatenRunIds);
-    const meal = eatVerdict(petState, verdict, Date.now());
+    const mealAtMilliseconds = isCatchingUp && Number.isFinite(verdict.judgedAtMilliseconds) ? verdict.judgedAtMilliseconds : Date.now();
+    const meal = eatVerdict(petState, verdict, mealAtMilliseconds);
     petState = meal.petState;
     if (meal.tombstoneOrNull) {
-      const graveyard = await hlde.settings.get(GRAVEYARD_SETTING_KEY) ?? [];
-      void saveSetting(GRAVEYARD_SETTING_KEY, [meal.tombstoneOrNull, ...graveyard]);
+      graveyard = [meal.tombstoneOrNull, ...graveyard];
+      void saveSetting(GRAVEYARD_SETTING_KEY, graveyard);
       petState = hatchNewEgg(Date.now(), [meal.tombstoneOrNull.petName]);
     }
     savePet();
@@ -685,7 +691,10 @@ function activate(hlde) {
     const dragStart = dragStartOrNull;
     dragStartOrNull = null;
     delete petElement.dataset.dragging;
-    if (dragStart?.hasMoved) return void saveSetting(POSITION_SETTING_KEY, { left: parseFloat(petElement.style.left), top: parseFloat(petElement.style.top) });
+    if (dragStart?.hasMoved) {
+      savedPositionOrNull = { left: parseFloat(petElement.style.left), top: parseFloat(petElement.style.top) };
+      return void saveSetting(POSITION_SETTING_KEY, savedPositionOrNull);
+    }
     if (!petState || Date.now() - lastPettedAtMilliseconds < PETTING_COOLDOWN_MILLISECONDS) return;
     lastPettedAtMilliseconds = Date.now();
     if (petState.isGhost) return say("Petting a ghost does nothing. Clean code does.");
@@ -770,7 +779,7 @@ function activate(hlde) {
     say(`I'm ${petState.petName} now.`);
   };
   registerLivePane("pet", "Pet", (containerElement) => petState && renderPetStats(containerElement, petState, Date.now(), renamePet));
-  registerLivePane("graveyard", "Graveyard", async (containerElement) => renderGraveyard(containerElement, await hlde.settings.get(GRAVEYARD_SETTING_KEY) ?? []));
+  registerLivePane("graveyard", "Graveyard", (containerElement) => renderGraveyard(containerElement, graveyard));
   hlde.commands.register({ id: "show-stats", title: "Ducky: Show Stats", run: () => hlde.panes.open("pet") });
   hlde.commands.register({ id: "show-graveyard", title: "Ducky: Show Graveyard", run: () => hlde.panes.open("graveyard") });
   hlde.commands.register({
@@ -789,9 +798,11 @@ function activate(hlde) {
     inputSchema: { type: "object", properties: {} },
     run: async () => JSON.stringify(statusSummaryOf(petState, Date.now()), null, 2)
   });
-  hlde.events.on("codeHealthVerdict", (verdict) => void eat(verdict, false).catch((error) => hlde.log("Could not eat a verdict:", error)));
-  void (async () => {
-    const [savedPetState, savedEatenRunIds, savedPosition, savedIsHidden] = await Promise.all([PET_STATE_SETTING_KEY, EATEN_RUN_IDS_SETTING_KEY, POSITION_SETTING_KEY, HIDDEN_SETTING_KEY].map((settingKey) => hlde.settings.get(settingKey)));
+  hlde.events.on("codeHealthVerdict", (verdict) => void queueMeal(() => eat(verdict, false)));
+  void queueMeal(async () => {
+    const [savedPetState, savedEatenRunIds, savedPosition, savedIsHidden, savedGraveyard] = await Promise.all([PET_STATE_SETTING_KEY, EATEN_RUN_IDS_SETTING_KEY, POSITION_SETTING_KEY, HIDDEN_SETTING_KEY, GRAVEYARD_SETTING_KEY].map((settingKey) => hlde.settings.get(settingKey)));
+    if (isDisposed) return;
+    graveyard = savedGraveyard ?? [];
     const isFirstLaunch = !savedPetState;
     petState = savedPetState ?? hatchNewEgg(Date.now());
     eatenRunIds = savedEatenRunIds ?? [];
@@ -799,16 +810,18 @@ function activate(hlde) {
     isHidden = savedIsHidden === true;
     showOrHidePet();
     const recentVerdicts = (await hlde.codeHealth.recent()).filter(isRealAgentRunVerdict).reverse();
+    if (isDisposed) return;
     if (isFirstLaunch) {
       eatenRunIds = recentVerdicts.map((verdict) => verdict.runId).reverse().slice(0, MAXIMUM_EATEN_RUN_IDS);
       void saveSetting(EATEN_RUN_IDS_SETTING_KEY, eatenRunIds);
       savePet();
       say("An egg appeared. Finish an agent run with clean code to hatch it.");
-    } else for (const verdict of recentVerdicts) await eat(verdict, true);
+    } else for (const verdict of recentVerdicts) eat(verdict, true);
     repaint();
     hlde.log(`Ducky is ready: ${petState.petName}, ${petState.health} health`);
-  })().catch((error) => hlde.log("Ducky could not start:", error));
+  });
   return () => {
+    isDisposed = true;
     clearInterval(animationTimer);
     clearTimeout(speechTimer);
     clearTimeout(momentaryMoodTimer);

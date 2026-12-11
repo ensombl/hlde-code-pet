@@ -111,6 +111,8 @@ export function eatVerdict(petState, verdict, nowMilliseconds) {
     speech ??= pet.goodMealStreak >= 3 ? `Quack! ${pet.goodMealStreak} clean meals in a row.` : "Quack! Clean code.";
   } else if (mealKind === "meh") {
     pet.happiness = clamp(pet.happiness - 3, 0, MAXIMUM_HAPPINESS);
+    // "In a row" means clean meals only; a meh one breaks the streak too.
+    pet.goodMealStreak = 0;
     speech ??= firstReason ? `Meh. ${firstReason}` : "Meh.";
   } else {
     const healthLoss = (Math.abs(score) / 4) * (judgeName === "reinvention" ? REINVENTION_HEALTH_LOSS_MULTIPLIER : 1);
