@@ -42,3 +42,6 @@ health (the `codeHealthVerdict` event and the `window.overlay` slot).
 
 `npm install && npm run build` bundles `src/` into `index.js`, which is committed, so installing from
 git needs no build. Install the folder locally from Settings › Plugins and use Reload after each build.
+
+`npm run preview` builds `preview/`, which runs the real plugin against a stand-in HLDE: open
+`preview/index.html` in a browser to drag it, feed it judged runs and see every stage and mood.

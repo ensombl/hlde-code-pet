@@ -3,9 +3,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild src/index.js --bundle --format=esm --target=es2022 --outfile=index.js"
+    "build": "esbuild src/index.js --bundle --format=esm --target=es2022 --outfile=index.js",
+    "preview": "esbuild preview/preview.js --bundle --format=iife --outfile=preview/preview.bundle.js"
   },
   "devDependencies": {
-    "esbuild": "^0.24.0"
+    "esbuild": "^0.24.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
   }
 }

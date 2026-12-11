@@ -482,6 +482,8 @@ var OVERLAY_CSS = `
 .code-pet[data-dragging]{cursor:grabbing}
 .code-pet canvas{width:${PET_CANVAS_PIXELS}px;height:${PET_CANVAS_PIXELS}px;image-rendering:pixelated}
 .code-pet-bubble{position:absolute;bottom:calc(100% - 8px);max-width:220px;width:max-content;padding:6px 10px;border-radius:10px;background:var(--color-raised,#121217);color:var(--color-ink,#ececf1);box-shadow:0 0 0 1px var(--color-line-strong,#3a3a42),0 8px 24px rgb(0 0 0 / .4);font:12px/1.4 -apple-system,BlinkMacSystemFont,sans-serif;pointer-events:none}
+.code-pet[data-bubble-side=left] .code-pet-bubble{right:0}
+.code-pet[data-bubble-side=right] .code-pet-bubble{left:0}
 .code-pet-bubble[hidden]{display:none}
 `;
 function activate(hlde) {
@@ -577,6 +579,7 @@ function activate(hlde) {
     const maximumTop = innerHeight - PET_CANVAS_PIXELS - STATUS_BAR_CLEARANCE_PIXELS;
     petElement.style.left = `${Math.max(0, Math.min(maximumLeft, left))}px`;
     petElement.style.top = `${Math.max(0, Math.min(maximumTop, top))}px`;
+    petElement.dataset.bubbleSide = left + PET_CANVAS_PIXELS / 2 > innerWidth / 2 ? "left" : "right";
   }
   const defaultPosition = () => ({ left: innerWidth - PET_CANVAS_PIXELS - DEFAULT_MARGIN_PIXELS, top: innerHeight - PET_CANVAS_PIXELS - STATUS_BAR_CLEARANCE_PIXELS - DEFAULT_MARGIN_PIXELS });
   let savedPositionOrNull = null;

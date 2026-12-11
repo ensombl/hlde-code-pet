@@ -1,0 +1,95 @@
+// A stand-in for HLDE, to see and play with the pet in a browser: npm run preview, then open preview/index.html.
+import React from "react";
+import { createRoot } from "react-dom/client";
+import activate from "../src/index.js";
+import { drawPet } from "../src/pet-renderer.js";
+import { STAGES, hatchNewEgg } from "../src/pet-life.js";
+
+const SETTINGS_STORAGE_KEY = "code-pet-preview-settings";
+const readSettings = () => JSON.parse(localStorage.getItem(SETTINGS_STORAGE_KEY) ?? "{}");
+const eventHandlersByName = new Map();
+const panesById = new Map();
+const agentToolsByName = new Map();
+const byId = (elementId) => document.getElementById(elementId);
+
+const mountInto = (containerElement, render) => {
+  const mountElement = document.createElement("div");
+  containerElement.append(mountElement);
+  const cleanup = render(mountElement);
+  return () => (typeof cleanup === "function" && cleanup(), mountElement.remove());
+};
+const hlde = {
+  mode: "full",
+  log: (...logParts) => console.log("[code-pet]", ...logParts),
+  react: { React, createRoot },
+  widgets: { StatusBarItem: ({ title, onClick, children }) => React.createElement("button", { className: "status-item", title, onClick }, children) },
+  slots: { add: (slotId, { render }) => mountInto(byId(slotId === "window.overlay" ? "overlay" : "status-bar"), render) },
+  panes: {
+    register: (pane) => panesById.set(pane.id, pane),
+    open: (paneId) => {
+      const paneElement = byId("pane");
+      paneElement.replaceChildren();
+      paneElement.cleanup?.();
+      paneElement.cleanup = panesById.get(paneId).render(paneElement);
+    },
+  },
+  commands: {
+    register: (command) => {
+      const commandButton = document.createElement("button");
+      commandButton.textContent = command.title;
+      commandButton.onclick = command.run;
+      byId("commands").append(commandButton);
+    },
+  },
+  settings: {
+    get: async (settingKey) => readSettings()[settingKey],
+    set: async (settingKey, settingValue) => localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({ ...readSettings(), [settingKey]: settingValue })),
+  },
+  agentTools: { register: (agentTool) => agentToolsByName.set(agentTool.name, agentTool) },
+  events: { on: (eventName, handler) => eventHandlersByName.set(eventName, handler) },
+  codeHealth: { recent: async () => [] },
+};
+
+const feed = (score, judgeName, reason) =>
+  eventHandlersByName.get("codeHealthVerdict")?.({ runId: `preview-${Date.now()}`, score, judgedAtMilliseconds: Date.now(), judgeResultsByJudgeName: { [judgeName]: { score, reasons: [reason], weight: 1 } } });
+const MEAL_BUTTONS = [
+  ["Clean run (+70)", 70, "validator", "Does what was asked, nothing more."],
+  ["Meh run (0)", 0, "size", "Touches more files than it needs to."],
+  ["Duplicated code (−60)", -60, "duplication", "Copies parseConfig instead of calling it."],
+  ["Bloated PR (−60)", -60, "pr-slop", "Adds an unrelated helper and a debug file."],
+  ["Reinvented feature (−80)", -80, "reinvention", "Builds a second settings store instead of extending the existing one."],
+  ["Fails validator (−70)", -70, "validator", "The change does not compile."],
+];
+for (const [buttonText, score, judgeName, reason] of MEAL_BUTTONS) {
+  const mealButton = document.createElement("button");
+  mealButton.textContent = buttonText;
+  mealButton.onclick = () => feed(score, judgeName, reason);
+  byId("meals").append(mealButton);
+}
+byId("status-tool").onclick = async () => (byId("pane").innerHTML = `<pre>${await agentToolsByName.get("status").run({})}</pre>`);
+byId("reset").onclick = () => (localStorage.removeItem(SETTINGS_STORAGE_KEY), location.reload());
+
+// Every stage in every mood, animated.
+const GALLERY_MOODS = ["calm", "happy", "eating", "sleeping", "sick", "ghost"];
+const galleryCanvases = [];
+const galleryTable = byId("gallery");
+galleryTable.append(Object.assign(document.createElement("tr"), { innerHTML: `<th></th>${GALLERY_MOODS.map((mood) => `<th>${mood}</th>`).join("")}` }));
+for (const stage of STAGES) {
+  const galleryRow = Object.assign(document.createElement("tr"), { innerHTML: `<th>${stage.stageName}</th>` });
+  for (const mood of GALLERY_MOODS) {
+    const galleryPet = { ...hatchNewEgg(0), hasHatched: stage.stageName !== "egg", experience: stage.minimumExperience, health: mood === "sick" ? 20 : mood === "ghost" ? 0 : 90, happiness: mood === "happy" ? 90 : 50, isGhost: mood === "ghost" };
+    const canvas = Object.assign(document.createElement("canvas"), { width: 96, height: 96 });
+    galleryCanvases.push({ canvas, galleryPet, momentaryMood: ["eating", "sleeping", "happy"].includes(mood) ? mood : null });
+    const galleryCell = document.createElement("td");
+    galleryCell.append(canvas);
+    galleryRow.append(galleryCell);
+  }
+  galleryTable.append(galleryRow);
+}
+let galleryFrame = 0;
+setInterval(() => {
+  galleryFrame += 1;
+  for (const { canvas, galleryPet, momentaryMood } of galleryCanvases) drawPet(canvas, galleryPet, galleryFrame, momentaryMood);
+}, 250);
+
+activate(hlde);
