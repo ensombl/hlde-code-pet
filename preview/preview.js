@@ -112,7 +112,7 @@ activateOnPhone({
     openPage: async () => {
       const phonePageElement = byId("phone-page");
       phonePageElement.cleanup?.();
-      phonePageElement.cleanup = phoneWidgetsById.get("page").render(phonePageElement);
+      phonePageElement.cleanup = phoneWidgetsById.get("page").render(byId("phone-page-content"));
       phonePageElement.hidden = false;
     },
   },
