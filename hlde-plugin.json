@@ -1,0 +1,8 @@
+{
+  "id": "ducky",
+  "name": "Ducky",
+  "version": "0.1.0",
+  "description": "A rubber duck that floats over HLDE. Clean agent runs make it grow; slop makes it sick, then a ghost.",
+  "entry": "index.js",
+  "mode": "full"
+}
