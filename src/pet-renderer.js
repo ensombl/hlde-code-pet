@@ -12,7 +12,8 @@ const DUCK_SHAPES_BY_STAGE_NAME = {
   duckling: { bodyHalfWidth: 11, bodyHalfHeight: 7, headRadius: 9.5, beakLength: 5, eyeSize: 3, hasFluffTuft: true },
   // A teen with a pink mohawk, then a grown duck's consulting career.
   teen: { bodyHalfWidth: 17, bodyHalfHeight: 11, headRadius: 10, beakLength: 8, eyeSize: 3, neckLength: 5, hasMohawk: true },
-  intern: { ...GROWN_DUCK_SHAPE, outfit: { suitColor: "#2bb3a3", neckwear: null, hasCompanyLogo: true, hasPropellerBeanie: true, hasCoffeeTray: true } },
+  // The intern wears nothing but its feathers, a beanie and everyone's coffee.
+  intern: { ...GROWN_DUCK_SHAPE, outfit: { suitColor: null, neckwear: null, hasPropellerBeanie: true, hasCoffeeTray: true } },
   consultant: { ...GROWN_DUCK_SHAPE, outfit: { suitColor: "#33364a", neckwear: "turtleneck", hasHeadsetMic: true, hasSlide: true } },
   "senior-consultant": { ...GROWN_DUCK_SHAPE, outfit: { suitColor: "#2c3a66", neckwear: "tie", hasNeckPillow: true, hasCarryOn: true } },
   partner: { ...GROWN_DUCK_SHAPE, outfit: { suitColor: "#f1e4c6", neckwear: "polo", hasArgyle: true, hasFlatCap: true, hasGolfClub: true, hasGolfFlag: true } },
@@ -172,7 +173,7 @@ export function drawPet(canvas, petState, frameNumber, momentaryMoodOrNull = nul
 
   // Tail, body and head share one outline.
   // A grown duck's outfit covers its body, tail and wing; a ghost keeps it, faded like the rest of it.
-  const outfit = duckShape.outfit && isGhost ? { ...duckShape.outfit, suitColor: ghostlyColorOf(duckShape.outfit.suitColor) } : duckShape.outfit ?? null;
+  const outfit = duckShape.outfit && isGhost ? { ...duckShape.outfit, suitColor: duckShape.outfit.suitColor && ghostlyColorOf(duckShape.outfit.suitColor) } : duckShape.outfit ?? null;
   const suitColorOrNull = outfit?.suitColor ?? null;
   const suitPalette = suitColorOrNull ? { ...paletteOf(suitColorOrNull), highlight: mixOf(suitColorOrNull, "#ffffff", 0.18) } : bodyPalette;
   const drawWorn = (drawing) => (isGhost ? drawFaded(grid, drawing) : drawing());
@@ -398,10 +399,6 @@ function drawNeckwear(grid, { neckwear, suitColor }, neckCenterX, neckTopY, body
 // What each rank of the career carries or wears beyond its jacket.
 function drawCareerProps(grid, outfit, { headCenterX, headCenterY, headRadius, bodyCenterX, bodyCenterY, bodyHalfWidth, bodyHalfHeight, neckCenterX, neckTopY, beakStartX, beakY }, frameNumber) {
   const headTopY = headCenterY - headRadius;
-  if (outfit.hasCompanyLogo) {
-    // The intern's company T-shirt.
-    for (const [offsetX, offsetY] of [[0, 0], [1, 0], [-1, 1], [2, 1], [-1, 2], [2, 2], [0, 3], [1, 3]]) setPixel(grid, neckCenterX - 9 + offsetX, neckTopY + 5 + offsetY, SHIRT_WHITE);
-  }
   if (outfit.hasPropellerBeanie) {
     // A four-colour beanie with a propeller that spins.
     const beanieCenterX = Math.round(headCenterX - 1);

@@ -75,8 +75,9 @@ const galleryCanvases = [];
 const galleryTable = byId("gallery");
 galleryTable.append(Object.assign(document.createElement("tr"), { innerHTML: `<th></th>${GALLERY_MOODS.map((mood) => `<th>${mood}</th>`).join("")}` }));
 for (const stage of STAGES) {
-  const galleryRow = Object.assign(document.createElement("tr"), { innerHTML: `<th>${stage.stageName}</th>` });
-  for (const mood of GALLERY_MOODS) {
+  const galleryRow = Object.assign(document.createElement("tr"), { innerHTML: `<th>${stage.stageTitle}</th>` });
+  // An egg looks the same in every mood, so it gets one cell.
+  for (const mood of stage.stageName === "egg" ? [GALLERY_MOODS[0]] : GALLERY_MOODS) {
     const galleryPet = { ...hatchNewEgg(0), hasHatched: stage.stageName !== "egg", experience: stage.minimumExperience, health: mood === "sick" ? 20 : mood === "ghost" ? 0 : 90, happiness: mood === "happy" ? 90 : 50, isGhost: mood === "ghost" };
     const canvas = Object.assign(document.createElement("canvas"), { width: 128, height: 128 });
     galleryCanvases.push({ canvas, galleryPet, momentaryMood: ["eating", "sleeping", "happy"].includes(mood) ? mood : null });

@@ -11,7 +11,7 @@ health (the `codeHealthVerdict` event and the `window.overlay` slot).
 ## How it lives
 
 - **Growing up, then a career:** Egg → Duckling (30 XP) → Teen, with a pink mohawk (300) → then consulting:
-  Intern, in a propeller beanie carrying everyone's coffee (1000) → Consultant, black turtleneck, keynote headset and
+  Intern, in nothing but its feathers and a propeller beanie, carrying everyone's coffee (1000) → Consultant, black turtleneck, keynote headset and
   an up-and-to-the-right slide (2500) → Senior Consultant, navy suit, neck pillow and carry-on (5000) → Partner,
   argyle golf sweater, flat cap and a club, by the eighteenth hole (9000) → Consultant of Consultants, crowned in
   ermine with a laser-pointer scepter and two little consultants of its own (15000). A ghost keeps its outfit,
