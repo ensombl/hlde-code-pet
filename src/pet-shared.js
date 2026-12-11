@@ -1,5 +1,6 @@
 // What the desktop and phone entries agree on.
 export const PET_STATE_SETTING_KEY = "petState";
+export const GRAVEYARD_SETTING_KEY = "graveyard";
 // The 64 × 64 sprite drawn at 2 × on a 128-pixel canvas.
 export const PET_CANVAS_PIXELS = 128;
 // On-demand reviews ("Review branch", review_changes) are not meals, or the pet could be fed by re-reviewing.

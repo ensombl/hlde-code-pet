@@ -2,9 +2,8 @@
 import { drawPet } from "./pet-renderer.js";
 import { eatVerdict, hatchNewEgg, moodOf, statusSummaryOf, MAXIMUM_HAPPINESS } from "./pet-life.js";
 import { renderGraveyard, renderPetStats } from "./pet-stats.js";
-import { PET_CANVAS_PIXELS, PET_STATE_SETTING_KEY, isRealAgentRunVerdict } from "./pet-shared.js";
+import { GRAVEYARD_SETTING_KEY, PET_CANVAS_PIXELS, PET_STATE_SETTING_KEY, isRealAgentRunVerdict } from "./pet-shared.js";
 
-const GRAVEYARD_SETTING_KEY = "graveyard";
 const POSITION_SETTING_KEY = "position";
 const HIDDEN_SETTING_KEY = "isHidden";
 const EATEN_RUN_IDS_SETTING_KEY = "eatenRunIds";

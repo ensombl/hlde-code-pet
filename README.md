@@ -45,3 +45,9 @@ git needs no build. Install the folder locally from Settings › Plugins and use
 
 `npm run preview` builds `preview/`, which runs the real plugin against a stand-in HLDE: open
 `preview/index.html` in a browser to drag it, feed it judged runs and see every stage and mood.
+
+## On the phone
+
+Ducky also floats in the HLDE phone app (it needs an HLDE whose phone app shows plugin widgets). The phone
+only reads what the computer saved: it checks every 15 seconds, gives a light tap for a clean meal and a
+heavy buzz for slop, and a tap on the duck opens its stats and graveyard.
