@@ -1,8 +1,44 @@
-# HLDE Tamagotchi
+# Code Pet
 
 A pixel pet that floats over [HLDE](https://hlde.dev) and lives or dies by the code your agents write.
 HLDE's code-health review recipes judge every finished agent run. Good, small changes that extend
 existing code feed it and make it grow. Slop (duplicated code, bloated PRs, reinvented features)
 makes it sick, then a ghost.
 
-Install it from HLDE's Settings › Plugins with this repository's URL.
+Install it from HLDE's Settings › Plugins with this repository's URL. It needs an HLDE with code
+health (the `codeHealthVerdict` event and the `window.overlay` slot).
+
+## How it lives
+
+- **Growing up:** Egg → Baby (30 XP) → Child (150) → Teen (400) → Adult (1000) → Elder (2500). The egg
+  hatches on the first run scored 0 or more.
+- **Meals:** each judged run is one meal, scored from -100 to 100.
+  - **Clean meal (20 and up):** gives score ÷ 5 XP and score ÷ 10 health.
+  - **Meh (-20 to 20):** a little less happy.
+  - **Slop (below -20):** costs |score| ÷ 4 health. What it suffers from depends on the judge that disliked the run most:
+    - duplication: "ate the same thing twice"
+    - PR slop: "bloated"
+    - validator: "food poisoning"
+    - reinvention: "grew a second head", which costs 1.5 × the health.
+- **Sick, ghost, gone:**
+  - Below 35 health it is sick.
+  - At 0 health it becomes a ghost. 3 clean meals in a row bring it back.
+  - A ghost that sees 3 different days of coding without coming back passes on. It goes to the Graveyard, and a new egg appears.
+  - Nothing decays while you are away.
+- **On review runs:** "Review branch" and `review_changes` are not meals, so the pet cannot be fed by re-reviewing.
+
+## Where it lives
+
+- It floats over HLDE. Drag it anywhere, click to pet it, and double-click to see its stats.
+- A heart in the status bar shows its health.
+- ⌘P has these commands:
+  - Code Pet: Show Stats
+  - Code Pet: Show Graveyard
+  - Code Pet: Rename (edit the name in the stats pane)
+  - Code Pet: Hide or Show
+- Agents can call the `code-pet__status` tool to see how they are treating it.
+
+## Developing
+
+`npm install && npm run build` bundles `src/` into `index.js`, which is committed, so installing from
+git needs no build. Install the folder locally from Settings › Plugins and use Reload after each build.
