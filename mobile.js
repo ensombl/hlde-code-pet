@@ -5,8 +5,9 @@ var STAGES = [
   { stageName: "teen", stageTitle: "Teen", minimumExperience: 300 },
   // Then a consulting career, all the way up.
   { stageName: "intern", stageTitle: "Intern", minimumExperience: 1e3 },
-  { stageName: "consultant", stageTitle: "Consultant", minimumExperience: 3e3 },
-  { stageName: "partner", stageTitle: "Partner", minimumExperience: 7e3 },
+  { stageName: "consultant", stageTitle: "Consultant", minimumExperience: 2500 },
+  { stageName: "senior-consultant", stageTitle: "Senior Consultant", minimumExperience: 5e3 },
+  { stageName: "partner", stageTitle: "Partner", minimumExperience: 9e3 },
   { stageName: "consultant-of-consultants", stageTitle: "Consultant of Consultants", minimumExperience: 15e3 }
 ];
 var MAXIMUM_HEALTH = 100;
@@ -40,7 +41,8 @@ var DUCK_SHAPES_BY_STAGE_NAME = {
   teen: { bodyHalfWidth: 17, bodyHalfHeight: 11, headRadius: 10, beakLength: 8, eyeSize: 3, neckLength: 5, hasMohawk: true },
   intern: { ...GROWN_DUCK_SHAPE, outfit: { suitColor: "#2bb3a3", neckwear: null, hasCompanyLogo: true, hasPropellerBeanie: true, hasCoffeeTray: true } },
   consultant: { ...GROWN_DUCK_SHAPE, outfit: { suitColor: "#33364a", neckwear: "turtleneck", hasHeadsetMic: true, hasSlide: true } },
-  partner: { ...GROWN_DUCK_SHAPE, outfit: { suitColor: "#1f2d5c", neckwear: "ascot", hasGoldButtons: true, hasCaptainHat: true, hasMoney: true } },
+  "senior-consultant": { ...GROWN_DUCK_SHAPE, outfit: { suitColor: "#2c3a66", neckwear: "tie", hasNeckPillow: true, hasCarryOn: true } },
+  partner: { ...GROWN_DUCK_SHAPE, outfit: { suitColor: "#f1e4c6", neckwear: "polo", hasArgyle: true, hasFlatCap: true, hasGolfClub: true, hasGolfFlag: true } },
   "consultant-of-consultants": { ...GROWN_DUCK_SHAPE, outfit: { suitColor: "#5b2a8c", neckwear: "ermine", hasCrown: true, hasScepter: true, hasMiniConsultants: true } }
 };
 var DUCK_YELLOW = "#ffd43b";
@@ -67,7 +69,12 @@ var MOHAWK_COLOR = "#ff4fa3";
 var MOHAWK_SHINE_COLOR = "#ff9fd0";
 var MOHAWK_TIP_COLOR = "#c2257a";
 var TURTLENECK_COLOR = "#15161c";
-var ASCOT_RED = "#b8243c";
+var TIE_RED = "#d63a4a";
+var ARGYLE_PINK = "#e8789a";
+var ARGYLE_NAVY = "#2c3a66";
+var TWEED_BROWN = "#8a6a4a";
+var PILLOW_BLUE = "#9fc3ea";
+var SUITCASE_GREY = "#5d6577";
 var ERMINE_WHITE = "#f6f4ee";
 var MONEY_GREEN = "#4caf50";
 var LASER_RED = "#ff2d3d";
@@ -169,9 +176,10 @@ function drawPet(canvas, petState, frameNumber, momentaryMoodOrNull = null) {
   const headCenterX = bodyCenterX + bodyHalfWidth * 0.38;
   const neckLength = duckShape.neckLength ?? 0;
   const headCenterY = bodyCenterY - bodyHalfHeight - headRadius * 0.42 - neckLength + headDroop;
-  const outfit = duckShape.outfit ?? null;
+  const outfit = duckShape.outfit && isGhost ? { ...duckShape.outfit, suitColor: ghostlyColorOf(duckShape.outfit.suitColor) } : duckShape.outfit ?? null;
   const suitColorOrNull = outfit?.suitColor ?? null;
-  const suitPalette = suitColorOrNull && !isGhost ? { ...paletteOf(suitColorOrNull), highlight: mixOf(suitColorOrNull, "#ffffff", 0.18) } : bodyPalette;
+  const suitPalette = suitColorOrNull ? { ...paletteOf(suitColorOrNull), highlight: mixOf(suitColorOrNull, "#ffffff", 0.18) } : bodyPalette;
+  const drawWorn = (drawing) => isGhost ? drawFaded(grid, drawing) : drawing();
   const tailBaseX = bodyCenterX - bodyHalfWidth * 0.78;
   fillTriangle(grid, [tailBaseX, bodyCenterY - bodyHalfHeight * 0.05], [bodyCenterX - bodyHalfWidth * 1.12, bodyCenterY - bodyHalfHeight * 1.05], [tailBaseX + bodyHalfWidth * 0.3, bodyCenterY - bodyHalfHeight * 0.55], suitPalette.shade);
   fillShadedEllipse(grid, bodyCenterX, bodyCenterY, bodyHalfWidth, bodyHalfHeight, suitPalette);
@@ -207,7 +215,7 @@ function drawPet(canvas, petState, frameNumber, momentaryMoodOrNull = null) {
     const tuftPixels = duckShape.hasCurl ? [[0, 0], [0, -1], [1, -2], [2, -2], [3, -1], [2, 0]] : [[-2, 0], [-2, -1], [0, 0], [0, -1], [0, -2], [2, 0], [2, -1]];
     for (const [offsetX, offsetY] of tuftPixels) setPixel(grid, headCenterX - 1 + offsetX, tuftTopY + offsetY, tuftColor);
   }
-  if (duckShape.hasMohawk && !isGhost) {
+  if (duckShape.hasMohawk) drawWorn(() => {
     for (let spikeIndex = 0; spikeIndex < 5; spikeIndex++) {
       const spikeBaseX = headCenterX - 6 + spikeIndex * 3;
       const spikeHeight = [5, 7, 8, 7, 5][spikeIndex];
@@ -218,16 +226,16 @@ function drawPet(canvas, petState, frameNumber, momentaryMoodOrNull = null) {
         for (let offsetX = 0; offsetX < spikeWidth; offsetX++) setPixel(grid, spikeBaseX + offsetX - Math.round(step / spikeHeight * 2) + (step > 3 ? sway : 0), spikeBaseY - step, step > spikeHeight - 3 ? MOHAWK_TIP_COLOR : offsetX === 0 ? MOHAWK_SHINE_COLOR : MOHAWK_COLOR);
       }
     }
-  }
-  if (outfit?.hasMiniConsultants) {
+  });
+  if (outfit?.hasMiniConsultants) drawWorn(() => {
     for (const [miniX, miniPhase] of [[51, 0], [59, 1]]) {
       const miniY = WATERLINE_ROW - 2 + (frameNumber + miniPhase) % 2;
-      fillShadedEllipse(grid, miniX, miniY, 3.5, 2.5, isGhost ? bodyPalette : paletteOf("#2c3a66"));
-      fillShadedEllipse(grid, miniX - 1, miniY - 4, 2.4, 2.4, bodyPalette);
-      setPixel(grid, miniX - 4, miniY - 4, isGhost ? bodyPalette.shade : BEAK_ORANGE);
-      setPixel(grid, miniX - 5, miniY - 4, isGhost ? bodyPalette.shade : BEAK_ORANGE);
+      fillShadedEllipse(grid, miniX, miniY, 3.5, 2.5, paletteOf("#2c3a66"));
+      fillShadedEllipse(grid, miniX - 1, miniY - 4, 2.4, 2.4, paletteOf(DUCK_YELLOW));
+      setPixel(grid, miniX - 4, miniY - 4, BEAK_ORANGE);
+      setPixel(grid, miniX - 5, miniY - 4, BEAK_ORANGE);
     }
-  }
+  });
   outlineGrid(grid, bodyPalette.outline);
   if (outfit?.hasMiniConsultants) for (const [miniX, miniPhase] of [[51, 0], [59, 1]]) setPixel(grid, miniX - 2, WATERLINE_ROW - 7 + (frameNumber + miniPhase) % 2, EYE_COLOR);
   if (isBeakOpen) for (let x = Math.round(beakStartX); x < beakStartX + beakLength * 0.9; x++) for (let y = Math.round(beakY + 2); y <= beakY + 2.6; y++) setPixel(grid, x, y, isGhost ? GHOST_EYE_COLOR : MOUTH_COLOR);
@@ -252,8 +260,10 @@ function drawPet(canvas, petState, frameNumber, momentaryMoodOrNull = null) {
   if (outfit) {
     const neckTopY = Math.round(bodyCenterY - bodyHalfHeight + 1);
     const neckCenterX = Math.round(headCenterX + headRadius * 0.15);
-    drawNeckwear(grid, outfit.neckwear, neckCenterX, neckTopY, bodyCenterY, isGhost, bodyPalette);
-    if (!isGhost) drawCareerProps(grid, outfit, { headCenterX, headCenterY, headRadius, bodyCenterX, bodyCenterY, bodyHalfWidth, bodyHalfHeight, neckCenterX, neckTopY, beakStartX, beakY }, frameNumber);
+    drawWorn(() => {
+      drawNeckwear(grid, outfit, neckCenterX, neckTopY, bodyCenterY);
+      drawCareerProps(grid, outfit, { headCenterX, headCenterY, headRadius, bodyCenterX, bodyCenterY, bodyHalfWidth, bodyHalfHeight, neckCenterX, neckTopY, beakStartX, beakY }, frameNumber);
+    });
   }
   const eyeX = Math.round(headCenterX + headRadius * 0.18);
   const eyeY = Math.round(headCenterY - headRadius * 0.3);
@@ -295,7 +305,7 @@ function drawPet(canvas, petState, frameNumber, momentaryMoodOrNull = null) {
   }
   if (isGhost) {
     const haloCenterX = headCenterX - 1;
-    const haloCenterY = Math.max(2, headCenterY - headRadius - (outfit?.hasCrown || outfit?.hasCaptainHat || outfit?.hasPropellerBeanie ? 9 : 4) + Math.round(Math.sin(frameNumber / 2)));
+    const haloCenterY = Math.max(2, headCenterY - headRadius - (outfit?.hasCrown || outfit?.hasFlatCap || outfit?.hasPropellerBeanie ? 9 : 4) + Math.round(Math.sin(frameNumber / 2)));
     for (let angle = 0; angle < Math.PI * 2; angle += 0.12) setPixel(grid, haloCenterX + Math.cos(angle) * 7, haloCenterY + Math.sin(angle) * 1.6, Math.sin(angle) < -0.3 ? HALO_SHINE_COLOR : HALO_COLOR);
   }
   const ghostOpacity = GHOST_MINIMUM_OPACITY + (GHOST_MAXIMUM_OPACITY - GHOST_MINIMUM_OPACITY) * (0.5 + 0.5 * Math.sin(frameNumber / 2.5));
@@ -328,15 +338,31 @@ function drawPet(canvas, petState, frameNumber, momentaryMoodOrNull = null) {
   }
   if (mood === "sleeping") drawSleepingZ(drawingContext, frameNumber, pixelSize);
 }
-function drawNeckwear(grid, neckwear, neckCenterX, neckTopY, bodyCenterY, isGhost, bodyPalette) {
-  const colorOf = (color) => isGhost ? bodyPalette.highlight : color;
+function drawFaded(grid, drawing) {
+  const colorsBefore = grid.colors.map((row) => [...row]);
+  drawing();
+  for (let y = 0; y < SPRITE_SIZE; y++) for (let x = 0; x < SPRITE_SIZE; x++) if (grid.colors[y][x] && grid.colors[y][x] !== colorsBefore[y][x]) grid.colors[y][x] = ghostlyColorOf(grid.colors[y][x]);
+}
+var ghostlyColorOf = (color) => mixOf(color, GHOST_WHITE, 0.6);
+function drawNeckwear(grid, { neckwear, suitColor }, neckCenterX, neckTopY, bodyCenterY) {
+  const colorOf = (color) => color;
   if (neckwear === "turtleneck") {
-    for (let y = neckTopY - 2; y <= neckTopY + 3; y++) for (let x = neckCenterX - 6; x <= neckCenterX + 4; x++) if (pixelAt(grid, x, y)) setPixel(grid, x, y, colorOf(x % 2 ? TURTLENECK_COLOR : "#2a2c36"));
-    fillTriangle(grid, [neckCenterX - 5, neckTopY + 3], [neckCenterX + 3, neckTopY + 3], [neckCenterX - 1, bodyCenterY + 4], colorOf(TURTLENECK_COLOR));
-  } else if (neckwear === "ascot") {
+    const suitColors = /* @__PURE__ */ new Set([...Object.values(paletteOf(suitColor)), mixOf(suitColor, "#ffffff", 0.18)]);
+    for (let y = neckTopY - 2; y <= neckTopY + 1; y++) for (let x = neckCenterX - 6; x <= neckCenterX + 4; x++) if (pixelAt(grid, x, y)) setPixel(grid, x, y, colorOf(x % 2 ? TURTLENECK_COLOR : "#2a2c36"));
+    for (let y = neckTopY + 2; y < WATERLINE_ROW; y++) {
+      const lapelX = neckCenterX - 6 + Math.round((y - neckTopY) * 0.25);
+      for (let x = lapelX; x < SPRITE_SIZE; x++) {
+        if (!suitColors.has(pixelAt(grid, x, y))) continue;
+        setPixel(grid, x, y, colorOf(x === lapelX ? mixOf(suitColor, "#ffffff", 0.3) : x % 2 ? TURTLENECK_COLOR : "#24262f"));
+      }
+    }
+  } else if (neckwear === "tie") {
     fillTriangle(grid, [neckCenterX - 5, neckTopY], [neckCenterX + 4, neckTopY], [neckCenterX - 1, bodyCenterY + 5], colorOf(SHIRT_WHITE));
-    for (const [offsetX, offsetY] of [[-2, 1], [-1, 1], [0, 1], [1, 1], [-3, 2], [-2, 2], [-1, 2], [0, 2], [1, 2], [2, 2], [-2, 3], [-1, 3], [0, 3], [1, 3], [-1, 4], [0, 4], [-1, 5]])
-      setPixel(grid, neckCenterX + offsetX, neckTopY + offsetY, colorOf((offsetX + offsetY) % 3 === 0 ? "#f0c0c8" : offsetY > 3 ? darkOf(ASCOT_RED, 0.25) : ASCOT_RED));
+    for (let x = neckCenterX - 1; x <= neckCenterX + 1; x++) setPixel(grid, x, neckTopY + 1, colorOf(TIE_RED));
+    for (let y = neckTopY + 2; y <= bodyCenterY + 2; y++) for (let x = neckCenterX - (y > neckTopY + 4 ? 1 : 0); x <= neckCenterX; x++) setPixel(grid, x, y, colorOf(TIE_RED));
+  } else if (neckwear === "polo") {
+    for (const [offsetX, offsetY] of [[-6, 0], [-5, 0], [-4, 0], [-3, 1], [-5, 1], [-4, 1], [-4, 2], [3, 0], [2, 0], [1, 0], [1, 1], [2, 1], [0, 1], [1, 2], [-1, 0], [-2, 0], [0, 0]])
+      setPixel(grid, neckCenterX + offsetX, neckTopY + offsetY, colorOf(offsetY === 2 ? "#c9ccd6" : SHIRT_WHITE));
   } else if (neckwear === "ermine") {
     for (let y = neckTopY - 1; y <= neckTopY + 3; y++) for (let x = neckCenterX - 16; x <= neckCenterX + 5; x++) if (pixelAt(grid, x, y)) setPixel(grid, x, y, colorOf((x * 3 + y * 5) % 11 === 0 ? "#16141f" : ERMINE_WHITE));
   }
@@ -387,22 +413,52 @@ function drawCareerProps(grid, outfit, { headCenterX, headCenterY, headRadius, b
     for (let step = 0; step <= 10; step++) setPixel(grid, slideLeftX + 3 + step, slideTopY + 8 - Math.round(step * 0.55), MONEY_GREEN);
     for (const [offsetX, offsetY] of [[0, 0], [-1, 0], [0, 1]]) setPixel(grid, slideLeftX + 13 + offsetX, slideTopY + 2 + offsetY, MONEY_GREEN);
   }
-  if (outfit.hasGoldButtons) for (let buttonIndex = 0; buttonIndex < 3; buttonIndex++) setPixel(grid, neckCenterX - 7, neckTopY + 5 + buttonIndex * 3, GOLD);
-  if (outfit.hasCaptainHat) {
-    const hatCenterX = Math.round(headCenterX - 1);
-    const hatBaseY = Math.round(headTopY + 1);
-    for (let y = hatBaseY - 5; y <= hatBaseY - 1; y++) for (let x = hatCenterX - 7 + (y === hatBaseY - 5 ? 1 : 0); x <= hatCenterX + 7 - (y === hatBaseY - 5 ? 1 : 0); x++) setPixel(grid, x, y, y === hatBaseY - 1 ? "#16141f" : y === hatBaseY - 5 ? "#d9dce6" : SHIRT_WHITE);
-    for (let x = hatCenterX + 1; x <= hatCenterX + 10; x++) setPixel(grid, x, hatBaseY, "#16141f");
-    for (const [offsetX, offsetY] of [[0, -4], [0, -3], [-1, -3], [1, -3], [0, -2]]) setPixel(grid, hatCenterX + 3 + offsetX, hatBaseY + offsetY, GOLD);
-  }
-  if (outfit.hasMoney) {
-    for (let billIndex = 0; billIndex < 3; billIndex++) {
-      const fallStep = (frameNumber + billIndex * 6) % 18;
-      const billX = [4, 50, 14][billIndex] + Math.round(Math.sin((frameNumber + billIndex * 4) / 2) * 2);
-      const billY = 4 + fallStep * 2;
-      if (billY > WATERLINE_ROW - 3) continue;
-      for (let x = billX; x <= billX + 4; x++) for (let y = billY; y <= billY + 2; y++) setPixel(grid, x, y, x === billX + 2 && y === billY + 1 ? "#2e7d32" : MONEY_GREEN);
+  if (outfit.hasNeckPillow) {
+    for (let x = neckCenterX - 9; x <= neckCenterX + 4; x++) for (let y = neckTopY - 6; y <= neckTopY - 1; y++) {
+      const isPillowEdge = x === neckCenterX - 9 || x === neckCenterX + 4 || y === neckTopY - 1;
+      setPixel(grid, x, y, isPillowEdge ? "#4f7fb8" : y === neckTopY - 6 ? "#cfe3f8" : (x * 2 + y) % 5 === 0 ? "#6f9fd6" : PILLOW_BLUE);
     }
+  }
+  if (outfit.hasCarryOn) {
+    const caseLeftX = Math.round(bodyCenterX + bodyHalfWidth + 1);
+    const caseTopY = WATERLINE_ROW - 12;
+    for (let y = caseTopY; y < WATERLINE_ROW; y++) for (let x = caseLeftX; x <= caseLeftX + 8; x++) setPixel(grid, x, y, x === caseLeftX || x === caseLeftX + 8 || y === caseTopY ? darkOf(SUITCASE_GREY, 0.3) : (x - caseLeftX) % 3 === 0 ? mixOf(SUITCASE_GREY, "#ffffff", 0.2) : SUITCASE_GREY);
+    for (let y = caseTopY - 5; y < caseTopY; y++) for (const x of [caseLeftX + 2, caseLeftX + 6]) setPixel(grid, x, y, "#9aa0b4");
+    for (let x = caseLeftX + 2; x <= caseLeftX + 6; x++) setPixel(grid, x, caseTopY - 5, "#9aa0b4");
+    setPixel(grid, caseLeftX + 1, caseTopY + 2, "#ffd43b");
+    setPixel(grid, caseLeftX + 1, caseTopY + 3, "#ffd43b");
+  }
+  if (outfit.hasArgyle) {
+    const sweaterColors = /* @__PURE__ */ new Set([...Object.values(paletteOf(outfit.suitColor)), mixOf(outfit.suitColor, "#ffffff", 0.18)]);
+    for (let y = 0; y < WATERLINE_ROW; y++) for (let x = 0; x < SPRITE_SIZE; x++) {
+      if (!sweaterColors.has(pixelAt(grid, x, y))) continue;
+      const diamondX = (x % 8 + 8) % 8;
+      const diamondY = (y % 8 + 8) % 8;
+      const distance = Math.abs(diamondX - 3.5) + Math.abs(diamondY - 3.5);
+      if (distance < 2.5) setPixel(grid, x, y, (Math.floor(x / 8) + Math.floor(y / 8)) % 2 ? ARGYLE_PINK : ARGYLE_NAVY);
+      else if ((x + y) % 8 === 0 && distance > 3) setPixel(grid, x, y, "#b89a6a");
+    }
+  }
+  if (outfit.hasFlatCap) {
+    const capLeftX = Math.round(headCenterX - 8);
+    const capTopY = Math.round(headTopY - 2);
+    for (let y = capTopY; y <= capTopY + 3; y++) for (let x = capLeftX + (y === capTopY ? 2 : 0); x <= capLeftX + 14 - (y === capTopY ? 2 : 0); x++) setPixel(grid, x, y, (x + y * 2) % 5 === 0 ? darkOf(TWEED_BROWN, 0.25) : y === capTopY ? mixOf(TWEED_BROWN, "#ffffff", 0.2) : TWEED_BROWN);
+    for (let x = capLeftX + 12; x <= capLeftX + 18; x++) setPixel(grid, x, capTopY + 4, darkOf(TWEED_BROWN, 0.35));
+    setPixel(grid, capLeftX + 7, capTopY - 1, darkOf(TWEED_BROWN, 0.35));
+  }
+  if (outfit.hasGolfClub) {
+    const gripX = Math.round(bodyCenterX - bodyHalfWidth + 6);
+    const gripY = Math.round(bodyCenterY - 1);
+    for (let step = 0; step <= 20; step++) setPixel(grid, gripX - step * 0.45, gripY - step, step < 4 ? "#2a2c36" : "#c9ccd6");
+    const clubHeadX = Math.round(gripX - 9);
+    const clubHeadY = gripY - 21;
+    for (const [offsetX, offsetY] of [[0, 0], [-1, 0], [-2, 0], [-3, 0], [-3, 1], [-2, 1], [-1, 1]]) setPixel(grid, clubHeadX + offsetX, clubHeadY + offsetY, "#9aa0b4");
+  }
+  if (outfit.hasGolfFlag) {
+    const poleX = 59;
+    for (let y = WATERLINE_ROW - 22; y < WATERLINE_ROW; y++) setPixel(grid, poleX, y, SHIRT_WHITE);
+    const flutter = frameNumber % 4 < 2 ? 0 : 1;
+    for (let y = 0; y < 5; y++) for (let x = 1; x <= 5 - Math.abs(y - 2) - flutter * (y % 2); x++) setPixel(grid, poleX - x, WATERLINE_ROW - 22 + y, y === 2 && x === 1 ? "#a8202e" : TIE_RED);
   }
   if (outfit.hasScepter) {
     const staffBottomX = Math.round(bodyCenterX + bodyHalfWidth - 2);
