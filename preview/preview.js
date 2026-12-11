@@ -5,7 +5,8 @@ import activate from "../src/index.js";
 import activateOnPhone from "../src/mobile.js";
 import { drawEvolution, drawPet } from "../src/pet-renderer.js";
 import { EVOLUTION_MILLISECONDS } from "../src/pet-shared.js";
-import { STAGES, hatchNewEgg } from "../src/pet-life.js";
+import { STAGES, hatchNewEgg, nextStageOf } from "../src/pet-life.js";
+import { PET_STATE_SETTING_KEY } from "../src/pet-shared.js";
 
 const SETTINGS_STORAGE_KEY = "ducky-preview-settings";
 const readSettings = () => JSON.parse(localStorage.getItem(SETTINGS_STORAGE_KEY) ?? "{}");
@@ -71,6 +72,19 @@ for (const [buttonText, score, judgeName, reason] of MEAL_BUTTONS) {
 byId("status-tool").onclick = async () => (byId("pane").innerHTML = `<pre>${await agentToolsByName.get("status").run({})}</pre>`);
 byId("reset").onclick = () => (localStorage.removeItem(SETTINGS_STORAGE_KEY), location.reload());
 
+// Jumps to just short of the next stage, reloads, and feeds one clean run, so the evolution plays.
+const FEED_ON_LOAD_SESSION_KEY = "ducky-preview-feed-on-load";
+byId("next-level").onclick = () => {
+  const savedPetState = readSettings()[PET_STATE_SETTING_KEY] ?? hatchNewEgg(Date.now());
+  const nextStage = nextStageOf(savedPetState);
+  if (!nextStage) return void (byId("next-level").textContent = "Already at the top");
+  const isHatching = nextStage === STAGES[1];
+  const almostNextPetState = { ...savedPetState, experience: isHatching ? 0 : nextStage.minimumExperience - 1, health: Math.max(savedPetState.health, 80), isGhost: false, hasHatched: !isHatching };
+  localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({ ...readSettings(), [PET_STATE_SETTING_KEY]: almostNextPetState }));
+  sessionStorage.setItem(FEED_ON_LOAD_SESSION_KEY, "yes");
+  location.reload();
+};
+
 // Every stage in every mood, animated.
 const GALLERY_MOODS = ["calm", "happy", "eating", "sleeping", "sick", "ghost"];
 const galleryCanvases = [];
@@ -117,6 +131,7 @@ setInterval(() => {
 }, 250);
 
 activate(hlde);
+<<<<<<< HEAD
 
 // The phone app's stand-in: a read-only API on the same saved settings, a floating widget and a page.
 const phoneWidgetsById = new Map();
@@ -142,3 +157,9 @@ activateOnPhone({
 });
 phoneWidgetsById.get("floating").render(byId("phone-floating"));
 byId("phone-page-close").onclick = () => (byId("phone-page").cleanup?.(), (byId("phone-page").hidden = true));
+=======
+if (sessionStorage.getItem(FEED_ON_LOAD_SESSION_KEY)) {
+  sessionStorage.removeItem(FEED_ON_LOAD_SESSION_KEY);
+  feed(70, "validator", "Clean run, just enough to level up.");
+}
+>>>>>>> desktop-pet
