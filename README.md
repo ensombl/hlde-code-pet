@@ -3,7 +3,7 @@
 A pixel rubber duck that floats over [HLDE](https://hlde.dev) and lives or dies by the code your agents write.
 HLDE's code-health review recipes judge every finished agent run. Good, small changes that extend
 existing code feed it and make it grow. Slop (duplicated code, bloated PRs, reinvented features)
-makes it sick, then a ghost.
+makes it sick, then kills it.
 
 Install it from HLDE's Settings › Plugins with this repository's URL. It needs an HLDE with code
 health (the `codeHealthVerdict` event and the `window.overlay` slot).
@@ -19,9 +19,7 @@ health (the `codeHealthVerdict` event and the `window.overlay` slot).
   diamond, three tiny suited consultants orbiting it with their laptops, golden rays behind it, floating on a heap of
   coins (15000). Its glow outlives it. Duckling has bath bubbles, Teen a boombox, Intern a
   teetering stack of photocopies, Consultant its slide. Every stage-up plays an evolution: the duck glows, its old and
-  new shapes swap faster and faster in a ring of light, then a flash. A ghost leaves its outfit and everything around it behind. A ghost keeps its outfit,
-  faded. The egg
-  hatches on the first run scored 0 or more.
+  new shapes swap faster and faster in a ring of light, then a flash. A dead duck leaves its outfit and everything around it behind. The egg hatches on the first run scored 0 or more.
 - **Meals:** each judged run is one meal, scored from -100 to 100.
   - **Clean meal (20 and up):** gives score ÷ 5 XP and score ÷ 10 health.
   - **Meh (-20 to 20):** a little less happy.
@@ -30,10 +28,10 @@ health (the `codeHealthVerdict` event and the `window.overlay` slot).
     - PR slop: "bloated"
     - validator: "food poisoning"
     - reinvention: "grew a second head", which costs 1.5 × the health.
-- **Sick, ghost, gone:**
+- **Sick, then dead for good:**
   - Below 35 health it is sick.
-  - At 0 health it becomes a ghost. 3 clean meals in a row bring it back.
-  - A ghost that sees 3 different days of coding without coming back passes on. It goes to the Graveyard, and a new egg appears.
+  - At 0 health it dies, as a ghost, and nothing brings it back: it eats no more meals.
+  - **Ducky: Start Over** (or the button in its Pet pane) buries it in the Graveyard and a new egg appears.
   - Nothing decays while you are away.
 - **On review runs:** "Review branch" and `review_changes` are not meals, so the pet cannot be fed by re-reviewing.
 

@@ -13,14 +13,11 @@ export const STAGES = [
 ];
 export const MAXIMUM_HEALTH = 100;
 export const MAXIMUM_HAPPINESS = 100;
-// Below this the pet is sick; at 0 it is a ghost.
+// Below this the pet is sick; at 0 it dies for good, and only starting over brings a new egg.
 export const SICK_HEALTH = 35;
 // A verdict from this score up is a good meal; below the slop score it is slop (HLDE calls it not ready).
 export const GOOD_MEAL_SCORE = 20;
 export const SLOP_MEAL_SCORE = -20;
-// A ghost comes back after this many good meals in a row, and passes on after this many days of coding as a ghost.
-export const GOOD_MEALS_TO_REVIVE = 3;
-export const GHOST_CODING_DAYS_TO_DIE = 3;
 // Building a parallel copy of an existing feature is the worst slop there is.
 export const REINVENTION_HEALTH_LOSS_MULTIPLIER = 1.5;
 export const MAXIMUM_REMEMBERED_MEALS = 30;
@@ -45,7 +42,6 @@ const PROMOTION_SPEECHES_BY_STAGE_NAME = {
 };
 
 const clamp = (value, minimum, maximum) => Math.min(maximum, Math.max(minimum, value));
-const dayOf = (milliseconds) => new Date(milliseconds).toISOString().slice(0, 10);
 
 export function hatchNewEgg(nowMilliseconds, takenNames = []) {
   const freeNames = PET_NAMES.filter((petName) => !takenNames.includes(petName));
@@ -59,7 +55,6 @@ export function hatchNewEgg(nowMilliseconds, takenNames = []) {
     goodMealStreak: 0,
     hasHatched: false,
     isGhost: false,
-    ghostCodingDays: [],
     lastCauseOfSlop: null,
     lastFedAtMilliseconds: null,
     meals: [],
@@ -94,27 +89,25 @@ function worstJudgeOf(verdict) {
   return { judgeName, firstReason: judgeResult?.reasons?.[0] ?? null };
 }
 
-// Eats one verdict. Returns the new state, what the pet says about it, and, when it passed on, its tombstone.
+// Eats one verdict. Returns the new state and what the pet says about it. A dead pet eats nothing.
 export function eatVerdict(petState, verdict, nowMilliseconds) {
+  if (petState.isGhost) return { petState, speech: `${petState.petName} is dead. Start over to hatch a new egg.` };
   const score = verdict.score;
-  const pet = { ...petState, meals: [...petState.meals], ghostCodingDays: [...petState.ghostCodingDays], lastFedAtMilliseconds: nowMilliseconds };
+  const pet = { ...petState, meals: [...petState.meals], lastFedAtMilliseconds: nowMilliseconds };
   const mealKind = score >= GOOD_MEAL_SCORE ? "good" : score >= SLOP_MEAL_SCORE ? "meh" : "slop";
   const { judgeName, firstReason } = worstJudgeOf(verdict);
   const slopCause = SLOP_CAUSES_BY_JUDGE_NAME[judgeName] ?? UNKNOWN_SLOP_CAUSE;
   const meal = { runId: verdict.runId, score, mealKind, cause: mealKind === "slop" ? slopCause : null, atMilliseconds: nowMilliseconds };
   // An egg cannot be hurt; only a clean enough meal hatches it.
-  if (!pet.hasHatched && score < 0) return { petState: { ...pet, meals: [meal, ...pet.meals].slice(0, MAXIMUM_REMEMBERED_MEALS) }, speech: "The egg wobbles. Slop will not hatch it.", tombstoneOrNull: null };
+  if (!pet.hasHatched && score < 0) return { petState: { ...pet, meals: [meal, ...pet.meals].slice(0, MAXIMUM_REMEMBERED_MEALS) }, speech: "The egg wobbles. Slop will not hatch it." };
   let speech;
   if (!pet.hasHatched) {
     pet.hasHatched = true;
     speech = `${pet.petName} hatched! Feed it clean code.`;
   }
   if (mealKind === "good") {
-    // A ghost only counts its clean streak; it grows again once it is back.
-    if (!pet.isGhost) {
-      pet.experience += Math.round(score / 5);
-      pet.health = clamp(pet.health + Math.round(score / 10), 0, MAXIMUM_HEALTH);
-    }
+    pet.experience += Math.round(score / 5);
+    pet.health = clamp(pet.health + Math.round(score / 10), 0, MAXIMUM_HEALTH);
     pet.happiness = clamp(pet.happiness + 10, 0, MAXIMUM_HAPPINESS);
     pet.goodMealStreak += 1;
     const grownStage = stageOf(pet);
@@ -133,27 +126,19 @@ export function eatVerdict(petState, verdict, nowMilliseconds) {
     pet.lastCauseOfSlop = slopCause;
     speech ??= `Bleh, ${slopCause}. ${firstReason ?? ""}`.trim();
   }
-  let tombstoneOrNull = null;
-  if (pet.isGhost) {
-    if (pet.goodMealStreak >= GOOD_MEALS_TO_REVIVE) {
-      pet.isGhost = false;
-      pet.health = SICK_HEALTH;
-      pet.ghostCodingDays = [];
-      speech = `${pet.petName} came back to life!`;
-    } else {
-      if (!pet.ghostCodingDays.includes(dayOf(nowMilliseconds))) pet.ghostCodingDays.push(dayOf(nowMilliseconds));
-      if (pet.ghostCodingDays.length >= GHOST_CODING_DAYS_TO_DIE) tombstoneOrNull = tombstoneOf(pet, nowMilliseconds);
-      else speech = `${speech} (${GOOD_MEALS_TO_REVIVE - pet.goodMealStreak} clean meals to come back)`;
-    }
-  } else if (pet.health === 0) {
+  if (pet.health === 0) {
     pet.isGhost = true;
     pet.goodMealStreak = 0;
-    pet.ghostCodingDays = [dayOf(nowMilliseconds)];
-    speech = `${pet.petName} became a ghost: ${slopCause}. ${GOOD_MEALS_TO_REVIVE} clean meals in a row bring it back.`;
+    speech = `${pet.petName} died: ${slopCause}. It cannot come back; start over for a new egg.`;
   }
   pet.meals = [meal, ...pet.meals].slice(0, MAXIMUM_REMEMBERED_MEALS);
-  if (tombstoneOrNull) speech = `${pet.petName} passed on: ${tombstoneOrNull.causeOfDeath}. A new egg appeared.`;
-  return { petState: pet, speech, tombstoneOrNull };
+  return { petState: pet, speech };
+}
+
+// Burying a dead pet: its tombstone for the graveyard and a new egg. Only the dead can be buried.
+export function startOver(petState, nowMilliseconds) {
+  if (!petState.isGhost) return null;
+  return { tombstone: tombstoneOf(petState, nowMilliseconds), newPetState: hatchNewEgg(nowMilliseconds, [petState.petName]) };
 }
 
 function tombstoneOf(petState, nowMilliseconds) {
@@ -180,7 +165,7 @@ export function statusSummaryOf(petState, nowMilliseconds) {
     experience_to_next_stage: nextStage ? nextStage.minimumExperience - petState.experience : null,
     clean_meal_streak: petState.goodMealStreak,
     age_in_days: ageInDaysOf(petState, nowMilliseconds),
-    is_ghost: petState.isGhost,
+    is_dead: petState.isGhost,
     last_meals: petState.meals.slice(0, 5).map((meal) => ({ score: meal.score, kind: meal.mealKind, cause: meal.cause })),
   };
 }
