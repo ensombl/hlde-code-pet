@@ -12,8 +12,10 @@ health (the `codeHealthVerdict` event and the `window.overlay` slot).
 
 - **Growing up, then a career:** Egg → Duckling (30 XP) → Teen, with a pink mohawk (300) → then consulting:
   Intern, in a propeller beanie carrying everyone's coffee (1000) → Consultant, black turtleneck, keynote headset and
-  an up-and-to-the-right slide (3000) → Partner, yacht captain's hat with money raining down (7000) → Consultant of
-  Consultants, crowned in ermine with a laser-pointer scepter and two little consultants of its own (15000). The egg
+  an up-and-to-the-right slide (2500) → Senior Consultant, navy suit, neck pillow and carry-on (5000) → Partner,
+  argyle golf sweater, flat cap and a club, by the eighteenth hole (9000) → Consultant of Consultants, crowned in
+  ermine with a laser-pointer scepter and two little consultants of its own (15000). A ghost keeps its outfit,
+  faded. The egg
   hatches on the first run scored 0 or more.
 - **Meals:** each judged run is one meal, scored from -100 to 100.
   - **Clean meal (20 and up):** gives score ÷ 5 XP and score ÷ 10 health.

@@ -6,8 +6,9 @@ export const STAGES = [
   { stageName: "teen", stageTitle: "Teen", minimumExperience: 300 },
   // Then a consulting career, all the way up.
   { stageName: "intern", stageTitle: "Intern", minimumExperience: 1000 },
-  { stageName: "consultant", stageTitle: "Consultant", minimumExperience: 3000 },
-  { stageName: "partner", stageTitle: "Partner", minimumExperience: 7000 },
+  { stageName: "consultant", stageTitle: "Consultant", minimumExperience: 2500 },
+  { stageName: "senior-consultant", stageTitle: "Senior Consultant", minimumExperience: 5000 },
+  { stageName: "partner", stageTitle: "Partner", minimumExperience: 9000 },
   { stageName: "consultant-of-consultants", stageTitle: "Consultant of Consultants", minimumExperience: 15000 },
 ];
 export const MAXIMUM_HEALTH = 100;
@@ -38,7 +39,8 @@ const PROMOTION_SPEECHES_BY_STAGE_NAME = {
   teen: (petName) => `${petName} is a teen now. The mohawk is not a phase.`,
   intern: (petName) => `${petName} got an internship! Coffee run, anyone?`,
   consultant: (petName) => `${petName} made Consultant. Next slide, please.`,
-  partner: (petName) => `${petName} made Partner. Meetings are on the yacht now.`,
+  "senior-consultant": (petName) => `${petName} made Senior Consultant. Living out of a carry-on now.`,
+  partner: (petName) => `${petName} made Partner. Deals close on the back nine now.`,
   "consultant-of-consultants": (petName) => `${petName} is the Consultant of Consultants. Every consultant answers to this duck.`,
 };
 
