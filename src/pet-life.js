@@ -1,12 +1,13 @@
 // The pet's life, with no DOM: one state object, changed only by eating code-health verdicts.
 
 export const STAGES = [
-  { stageName: "egg", minimumExperience: 0 },
-  { stageName: "duckling", minimumExperience: 30 },
-  { stageName: "fledgling", minimumExperience: 150 },
-  { stageName: "teen", minimumExperience: 400 },
-  { stageName: "duck", minimumExperience: 1000 },
-  { stageName: "elder", minimumExperience: 2500 },
+  { stageName: "egg", stageTitle: "Egg", minimumExperience: 0 },
+  { stageName: "duckling", stageTitle: "Duckling", minimumExperience: 30 },
+  { stageName: "fledgling", stageTitle: "Fledgling", minimumExperience: 150 },
+  { stageName: "teen", stageTitle: "Teen", minimumExperience: 400 },
+  { stageName: "duck", stageTitle: "Duck", minimumExperience: 1000 },
+  { stageName: "elder", stageTitle: "Elder", minimumExperience: 2500 },
+  { stageName: "senior-consultant", stageTitle: "Senior Consultant", minimumExperience: 6000 },
 ];
 export const MAXIMUM_HEALTH = 100;
 export const MAXIMUM_HAPPINESS = 100;
@@ -105,6 +106,8 @@ export function eatVerdict(petState, verdict, nowMilliseconds) {
     }
     pet.happiness = clamp(pet.happiness + 10, 0, MAXIMUM_HAPPINESS);
     pet.goodMealStreak += 1;
+    const grownStage = stageOf(pet);
+    if (petState.hasHatched && grownStage !== stageOf(petState)) speech ??= grownStage.stageName === "senior-consultant" ? `${pet.petName} made Senior Consultant. Let's circle back on that.` : `${pet.petName} grew into a ${grownStage.stageTitle.toLowerCase()}!`;
     speech ??= pet.goodMealStreak >= 3 ? `Quack! ${pet.goodMealStreak} clean meals in a row.` : "Quack! Clean code.";
   } else if (mealKind === "meh") {
     pet.happiness = clamp(pet.happiness - 3, 0, MAXIMUM_HAPPINESS);
@@ -143,7 +146,7 @@ export function eatVerdict(petState, verdict, nowMilliseconds) {
 function tombstoneOf(petState, nowMilliseconds) {
   return {
     petName: petState.petName,
-    stageName: stageOf(petState).stageName,
+    stageName: stageOf(petState).stageTitle,
     ageInDays: ageInDaysOf(petState, nowMilliseconds),
     experience: petState.experience,
     causeOfDeath: petState.lastCauseOfSlop ?? UNKNOWN_SLOP_CAUSE,
@@ -156,7 +159,7 @@ export function statusSummaryOf(petState, nowMilliseconds) {
   const nextStage = nextStageOf(petState);
   return {
     name: petState.petName,
-    stage: stageOf(petState).stageName,
+    stage: stageOf(petState).stageTitle,
     mood: moodOf(petState),
     health: petState.health,
     happiness: petState.happiness,

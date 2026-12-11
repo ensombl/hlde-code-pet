@@ -10,7 +10,7 @@ health (the `codeHealthVerdict` event and the `window.overlay` slot).
 
 ## How it lives
 
-- **Growing up:** Egg → Duckling (30 XP) → Fledgling (150) → Teen (400) → Duck (1000) → Elder, in a graduation cap (2500). The egg
+- **Growing up:** Egg → Duckling (30 XP) → Fledgling (150) → Teen (400) → Duck (1000) → Elder, in a graduation cap (2500) → Senior Consultant, in a suit with a coffee (6000). The egg
   hatches on the first run scored 0 or more.
 - **Meals:** each judged run is one meal, scored from -100 to 100.
   - **Clean meal (20 and up):** gives score ÷ 5 XP and score ÷ 10 health.

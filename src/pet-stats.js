@@ -75,7 +75,7 @@ export function renderPetStats(containerElement, petState, nowMilliseconds, onRe
   canvas.width = canvas.height = 128;
   drawPet(canvas, petState, 1);
   const titles = element("div");
-  const stageName = stageOf(petState).stageName;
+  const stageTitle = stageOf(petState).stageTitle;
   const nextStage = nextStageOf(petState);
   const nameElement = element("h2", "", petState.petName);
   if (onRenameOrNull) {
@@ -88,8 +88,8 @@ export function renderPetStats(containerElement, petState, nowMilliseconds, onRe
   }
   titles.append(
     nameElement,
-    element("div", "ducky-stats-subtitle", `${stageName[0].toUpperCase()}${stageName.slice(1)} · ${MOOD_TEXTS[moodOf(petState)]} · ${ageInDaysOf(petState, nowMilliseconds)} days old`),
-    element("div", "ducky-stats-subtitle", nextStage ? `${nextStage.minimumExperience - petState.experience} XP to ${nextStage.stageName}` : "Fully grown"),
+    element("div", "ducky-stats-subtitle", `${stageTitle} · ${MOOD_TEXTS[moodOf(petState)]} · ${ageInDaysOf(petState, nowMilliseconds)} days old`),
+    element("div", "ducky-stats-subtitle", nextStage ? `${nextStage.minimumExperience - petState.experience} XP to ${nextStage.stageTitle}` : "Fully grown"),
   );
   header.append(canvas, titles);
   stats.append(

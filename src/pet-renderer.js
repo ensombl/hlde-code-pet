@@ -12,6 +12,7 @@ const DUCK_SHAPES_BY_STAGE_NAME = {
   teen: { bodyHalfWidth: 17, bodyHalfHeight: 10, headRadius: 11, beakLength: 7, eyeSize: 3, hasCurl: true },
   duck: { bodyHalfWidth: 20, bodyHalfHeight: 11.5, headRadius: 12, beakLength: 8, eyeSize: 4, hasCurl: true },
   elder: { bodyHalfWidth: 20, bodyHalfHeight: 11.5, headRadius: 12, beakLength: 8, eyeSize: 4, hasGraduationCap: true, hasWhiteBrow: true },
+  "senior-consultant": { bodyHalfWidth: 20, bodyHalfHeight: 11.5, headRadius: 12, beakLength: 8, eyeSize: 4, hasSuit: true, hasSlickedHair: true },
 };
 const DUCK_YELLOW = "#ffd43b";
 const DUCKLING_YELLOW = "#ffe680";
@@ -31,6 +32,10 @@ const MOUTH_COLOR = "#7a2230";
 const WATER_COLOR = "#5fb4ff";
 const SWEAT_COLOR = "#8fd0ff";
 const HEART_COLOR = "#ff5c7a";
+const SUIT_NAVY = "#2c3a66";
+const SHIRT_WHITE = "#f4f6fb";
+const TIE_RED = "#d63a4a";
+const COFFEE_BROWN = "#6b3e22";
 const CAP_COLOR = "#2b2840";
 const CAP_EDGE_COLOR = "#16141f";
 const TASSEL_COLOR = "#ffb020";
@@ -149,9 +154,11 @@ export function drawPet(canvas, petState, frameNumber, momentaryMoodOrNull = nul
   const headCenterY = bodyCenterY - bodyHalfHeight - headRadius * 0.42 + headDroop;
 
   // Tail, body and head share one outline.
+  // A Senior Consultant wears a navy suit over the body, tail and wing; a ghost's suit is as pale as the rest of it.
+  const suitPalette = duckShape.hasSuit && !isGhost ? { ...paletteOf(SUIT_NAVY), highlight: mixOf(SUIT_NAVY, "#ffffff", 0.18) } : bodyPalette;
   const tailBaseX = bodyCenterX - bodyHalfWidth * 0.78;
-  fillTriangle(grid, [tailBaseX, bodyCenterY - bodyHalfHeight * 0.05], [bodyCenterX - bodyHalfWidth * 1.12, bodyCenterY - bodyHalfHeight * 1.05], [tailBaseX + bodyHalfWidth * 0.3, bodyCenterY - bodyHalfHeight * 0.55], bodyPalette.shade);
-  fillShadedEllipse(grid, bodyCenterX, bodyCenterY, bodyHalfWidth, bodyHalfHeight, bodyPalette);
+  fillTriangle(grid, [tailBaseX, bodyCenterY - bodyHalfHeight * 0.05], [bodyCenterX - bodyHalfWidth * 1.12, bodyCenterY - bodyHalfHeight * 1.05], [tailBaseX + bodyHalfWidth * 0.3, bodyCenterY - bodyHalfHeight * 0.55], suitPalette.shade);
+  fillShadedEllipse(grid, bodyCenterX, bodyCenterY, bodyHalfWidth, bodyHalfHeight, suitPalette);
   fillShadedEllipse(grid, headCenterX, headCenterY, headRadius, headRadius, bodyPalette);
   // The beak: an upper bill, and a lower one that drops when the duck quacks or eats.
   const isBeakOpen = mood === "eating" ? frameNumber % 2 === 0 : mood === "happy" || isGhost;
@@ -215,8 +222,30 @@ export function drawPet(canvas, petState, frameNumber, momentaryMoodOrNull = nul
       const normalizedY = (y + 0.5 - wingCenterY) / (wingHalfHeight * (1 - 0.45 * Math.max(0, -normalizedX)));
       const distance = normalizedX ** 2 + normalizedY ** 2;
       if (distance > 1) continue;
-      setPixel(grid, x, y, distance > 0.62 && normalizedY > -0.2 ? bodyPalette.deepShade : normalizedY < -0.45 ? bodyPalette.highlight : bodyPalette.shade);
+      setPixel(grid, x, y, distance > 0.62 && normalizedY > -0.2 ? suitPalette.deepShade : normalizedY < -0.45 ? suitPalette.highlight : suitPalette.shade);
     }
+  if (duckShape.hasSuit) {
+    // A white shirt and red tie under the beak, and a coffee in the wing; the coffee steams.
+    const shirtTopY = Math.round(headCenterY + headRadius - 2);
+    const shirtCenterX = Math.round(headCenterX + headRadius * 0.15);
+    fillTriangle(grid, [shirtCenterX - 5, shirtTopY], [shirtCenterX + 4, shirtTopY], [shirtCenterX - 1, bodyCenterY + 5], isGhost ? bodyPalette.highlight : SHIRT_WHITE);
+    const tieColor = isGhost ? bodyPalette.shade : TIE_RED;
+    for (let x = shirtCenterX - 1; x <= shirtCenterX + 1; x++) setPixel(grid, x, shirtTopY + 1, tieColor);
+    for (let y = shirtTopY + 2; y <= bodyCenterY + 2; y++) for (let x = shirtCenterX - (y > shirtTopY + 4 ? 1 : 0); x <= shirtCenterX; x++) setPixel(grid, x, y, tieColor);
+    if (!isGhost) {
+      const cupLeftX = Math.round(bodyCenterX + bodyHalfWidth - 3);
+      const cupTopY = Math.round(bodyCenterY - 3);
+      for (let y = cupTopY; y <= cupTopY + 5; y++) for (let x = cupLeftX; x <= cupLeftX + 4; x++) setPixel(grid, x, y, x === cupLeftX || x === cupLeftX + 4 || y === cupTopY + 5 ? "#9aa0b4" : y === cupTopY ? COFFEE_BROWN : SHIRT_WHITE);
+      setPixel(grid, cupLeftX + 5, cupTopY + 2, "#9aa0b4");
+      setPixel(grid, cupLeftX + 5, cupTopY + 3, "#9aa0b4");
+      for (let steamIndex = 0; steamIndex < 3; steamIndex++) setPixel(grid, cupLeftX + 1 + steamIndex + ((frameNumber + steamIndex) % 2), cupTopY - 2 - ((frameNumber + steamIndex) % 3), "#c9d2e8");
+    }
+  }
+  if (duckShape.hasSlickedHair && !isGhost) {
+    // Slicked back, with a little shine.
+    for (let step = 0; step < 6; step++) setPixel(grid, headCenterX - 2 - step, headCenterY - headRadius + 1 + Math.floor(step / 2), bodyPalette.deepShade);
+    setPixel(grid, headCenterX - 3, headCenterY - headRadius + 2, "#ffffff");
+  }
 
   // The face.
   const eyeX = Math.round(headCenterX + headRadius * 0.18);
