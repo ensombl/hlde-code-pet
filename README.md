@@ -14,9 +14,10 @@ health (the `codeHealthVerdict` event and the `window.overlay` slot).
   Intern, in nothing but its feathers and a propeller beanie, carrying everyone's coffee (1000) → Consultant, black turtleneck up to the jaw, keynote headset and
   an up-and-to-the-right slide (2500) → Senior Consultant, navy suit, loosened tie, messy hair
   and a coffee, at a whiteboard covered in sticky notes (5000) → Partner, black suit, silk tie and a whisky, in a
-  corner office over the city at night (9000) → Consultant of Consultants, glowing with a
-  flaming gold aura, slicked-back finance-bro hair, shades, a black polo with the collar popped and a gold chain, its
-  purple Lambo parked behind it (15000). Duckling has bath bubbles, Teen a boombox, Intern a
+  corner office over the city at night (9000) → Consultant of Consultants, the duck that made it:
+  solid gold with a shine sweeping across it, gold-rimmed aviators reflecting a chart going up, a chain with a
+  diamond, three tiny suited consultants orbiting it with their laptops, golden rays behind it, floating on a heap of
+  coins (15000). Its glow outlives it. Duckling has bath bubbles, Teen a boombox, Intern a
   teetering stack of photocopies, Consultant its slide. Every stage-up plays an evolution: the duck glows, its old and
   new shapes swap faster and faster in a ring of light, then a flash. A ghost leaves its outfit and everything around it behind. A ghost keeps its outfit,
   faded. The egg
