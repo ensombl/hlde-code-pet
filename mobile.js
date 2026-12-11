@@ -701,6 +701,7 @@ var STATS_CSS = `
 .ducky-stats h2{margin:0;font-size:18px}
 .ducky-name-field{font:inherit;color:inherit;background:transparent;border:0;border-bottom:1px dashed var(--color-line-strong,#3a3a42);padding:0;width:12em}
 .ducky-name-field:focus{outline:none;border-bottom-color:var(--color-focus-blue,#6a9cf0)}
+.ducky-start-over{font:inherit;color:inherit;background:var(--color-surface-raised,#1a1a20);border:1px solid var(--color-line-strong,#3a3a42);border-radius:6px;padding:6px 10px;margin-top:10px;cursor:pointer}
 .ducky-stats-subtitle{color:var(--color-ink-muted,#8a8a96)}
 .ducky-meter{display:grid;grid-template-columns:90px 1fr 48px;align-items:center;gap:8px}
 .ducky-meter-track{height:8px;border-radius:4px;background:var(--color-field,#1a1a20);overflow:hidden}
@@ -710,7 +711,7 @@ var STATS_CSS = `
 .ducky-meal-score{width:40px;text-align:right;font-variant-numeric:tabular-nums}
 .ducky-stats h3{margin:0;font-size:13px;color:var(--color-ink-muted,#8a8a96);font-weight:500}
 `;
-var MOOD_TEXTS = { happy: "Happy", calm: "Calm", sick: "Sick", ghost: "A ghost" };
+var MOOD_TEXTS = { happy: "Happy", calm: "Calm", sick: "Sick", ghost: "Dead" };
 var MEAL_TEXTS = { good: "Clean meal", meh: "Meh", slop: "Slop" };
 var SPARKLINE_WIDTH = 480;
 var SPARKLINE_HEIGHT = 48;
@@ -752,7 +753,7 @@ function scoreSparkline(meals) {
   }
   return sparkline;
 }
-function renderPetStats(containerElement, petState, nowMilliseconds, onRenameOrNull = null) {
+function renderPetStats(containerElement, petState, nowMilliseconds, onRenameOrNull = null, onStartOverOrNull = null) {
   containerElement.replaceChildren();
   const style = element("style", "", STATS_CSS);
   const stats = element("div", "ducky-stats");
@@ -782,8 +783,13 @@ function renderPetStats(containerElement, petState, nowMilliseconds, onRenameOrN
     header,
     meter("Health", petState.health, MAXIMUM_HEALTH, "--color-go-green"),
     meter("Happiness", petState.happiness, MAXIMUM_HAPPINESS, "--color-here-amber"),
-    element("div", "ducky-stats-subtitle", `${petState.experience} XP \xB7 ${petState.goodMealStreak} clean meals in a row${petState.isGhost ? ` \xB7 ${3 - petState.goodMealStreak} more to come back` : ""}`)
+    element("div", "ducky-stats-subtitle", petState.isGhost ? `Died at ${petState.experience} XP. It cannot come back.` : `${petState.experience} XP \xB7 ${petState.goodMealStreak} clean meals in a row`)
   );
+  if (petState.isGhost && onStartOverOrNull) {
+    const startOverButton = element("button", "ducky-start-over", "Start over with a new egg");
+    startOverButton.addEventListener("click", onStartOverOrNull);
+    stats.append(startOverButton);
+  }
   if (petState.meals.length) {
     const meals = element("ul", "ducky-meals");
     for (const meal of petState.meals.slice(0, 10)) {
