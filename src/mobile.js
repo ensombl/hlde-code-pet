@@ -1,9 +1,9 @@
 // Ducky on the HLDE phone app: the same duck, read-only. The desktop owns its life; the phone polls
 // what the desktop saved, draws it, buzzes when it eats, and opens its stats when tapped.
-import { drawPet } from "./pet-renderer.js";
-import { moodOf } from "./pet-life.js";
+import { drawEvolution, drawPet } from "./pet-renderer.js";
+import { moodOf, stageOf } from "./pet-life.js";
 import { renderGraveyard, renderPetStats } from "./pet-stats.js";
-import { GRAVEYARD_SETTING_KEY, PET_CANVAS_PIXELS, PET_STATE_SETTING_KEY } from "./pet-shared.js";
+import { EVOLUTION_MILLISECONDS, GRAVEYARD_SETTING_KEY, PET_CANVAS_PIXELS, PET_STATE_SETTING_KEY } from "./pet-shared.js";
 
 // Events do not reach the phone, so it checks for new meals this often.
 const POLL_MILLISECONDS = 15000;
@@ -16,6 +16,8 @@ export default function activate(hlde) {
   let graveyard = [];
   let lastSeenMealAtMilliseconds = null;
   let eatingUntilMilliseconds = 0;
+  let evolutionOrNull = null;
+  const evolutionListeners = new Set();
   const repaintListeners = new Set();
 
   const loadPet = async () => {
@@ -28,6 +30,13 @@ export default function activate(hlde) {
       eatingUntilMilliseconds = Date.now() + EATING_MILLISECONDS;
     }
     lastSeenMealAtMilliseconds = newestMeal?.atMilliseconds ?? 0;
+    // The same duck in a new stage grew up since the last look: play its evolution.
+    const hasGrown = petStateOrNull && petStateOrNull.petName === savedPetState.petName && stageOf(petStateOrNull).stageName !== stageOf(savedPetState).stageName;
+    if (hasGrown) {
+      evolutionOrNull = { fromPetState: petStateOrNull, startedAtMilliseconds: performance.now() };
+      void hlde.mobile.hapticImpact("heavy");
+      evolutionListeners.forEach((listener) => listener());
+    }
     petStateOrNull = savedPetState;
     graveyard = savedGraveyard ?? [];
     repaintListeners.forEach((listener) => listener());
@@ -46,13 +55,27 @@ export default function activate(hlde) {
       canvas.addEventListener("click", () => void hlde.mobile.openPage());
       containerElement.replaceChildren(canvas);
       let frameNumber = 0;
+      let isMounted = true;
+      const drawEvolutionFrame = (nowMilliseconds) => {
+        if (!isMounted || !evolutionOrNull) return;
+        const progress = (nowMilliseconds - evolutionOrNull.startedAtMilliseconds) / EVOLUTION_MILLISECONDS;
+        if (progress >= 1) return void (evolutionOrNull = null);
+        drawEvolution(canvas, evolutionOrNull.fromPetState, petStateOrNull, progress, Math.floor(nowMilliseconds / 60));
+        requestAnimationFrame(drawEvolutionFrame);
+      };
+      const startEvolution = () => requestAnimationFrame(drawEvolutionFrame);
+      evolutionListeners.add(startEvolution);
       const animationTimer = setInterval(() => {
-        if (!petStateOrNull) return;
+        if (!petStateOrNull || evolutionOrNull) return;
         frameNumber += 1;
         const isEating = Date.now() < eatingUntilMilliseconds && moodOf(petStateOrNull) !== "ghost";
         drawPet(canvas, petStateOrNull, frameNumber, isEating ? "eating" : null);
       }, FRAME_MILLISECONDS);
-      return () => clearInterval(animationTimer);
+      return () => {
+        isMounted = false;
+        evolutionListeners.delete(startEvolution);
+        clearInterval(animationTimer);
+      };
     },
   });
 

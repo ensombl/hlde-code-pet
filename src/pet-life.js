@@ -39,9 +39,9 @@ const PROMOTION_SPEECHES_BY_STAGE_NAME = {
   teen: (petName) => `${petName} is a teen now. The mohawk is not a phase.`,
   intern: (petName) => `${petName} got an internship! Coffee run, anyone?`,
   consultant: (petName) => `${petName} made Consultant. Next slide, please.`,
-  "senior-consultant": (petName) => `${petName} made Senior Consultant. Sleeves rolled, matrix drawn.`,
-  partner: (petName) => `${petName} made Partner. The coat costs more than your car.`,
-  "consultant-of-consultants": (petName) => `${petName} is the Consultant of Consultants. Every consultant dances on its strings.`,
+  "senior-consultant": (petName) => `${petName} made Senior Consultant. Pulling all-nighters at the whiteboard.`,
+  partner: (petName) => `${petName} made Partner. Corner office, whisky, city lights.`,
+  "consultant-of-consultants": (petName) => `${petName} is the Consultant of Consultants. Every consultant dances on its strings. Take a bow.`,
 };
 
 const clamp = (value, minimum, maximum) => Math.min(maximum, Math.max(minimum, value));
