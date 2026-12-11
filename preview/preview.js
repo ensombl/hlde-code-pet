@@ -2,7 +2,8 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
 import activate from "../src/index.js";
-import { drawPet } from "../src/pet-renderer.js";
+import { drawEvolution, drawPet } from "../src/pet-renderer.js";
+import { EVOLUTION_MILLISECONDS } from "../src/pet-shared.js";
 import { STAGES, hatchNewEgg } from "../src/pet-life.js";
 
 const SETTINGS_STORAGE_KEY = "ducky-preview-settings";
@@ -87,6 +88,27 @@ for (const stage of STAGES) {
   }
   galleryTable.append(galleryRow);
 }
+// Every evolution, looping, with a pause on the new stage.
+const EVOLUTION_LOOP_MILLISECONDS = EVOLUTION_MILLISECONDS + 1500;
+const evolutionCanvases = [];
+const evolutionGallery = Object.assign(document.createElement("div"), { id: "evolutions" });
+galleryTable.before(Object.assign(document.createElement("h2"), { textContent: "Every evolution" }), evolutionGallery);
+STAGES.slice(1).forEach((stage, stageIndex) => {
+  const previousStage = STAGES[stageIndex];
+  const petAt = (anyStage) => ({ ...hatchNewEgg(0), hasHatched: anyStage.stageName !== "egg", experience: anyStage.minimumExperience, health: 90, happiness: 60 });
+  const canvas = Object.assign(document.createElement("canvas"), { width: 128, height: 128 });
+  const figure = document.createElement("figure");
+  figure.append(canvas, Object.assign(document.createElement("figcaption"), { textContent: `${previousStage.stageTitle} → ${stage.stageTitle}` }));
+  evolutionGallery.append(figure);
+  evolutionCanvases.push({ canvas, fromPetState: petAt(previousStage), toPetState: petAt(stage) });
+});
+const drawEvolutionGallery = (nowMilliseconds) => {
+  const progress = Math.min(1, (nowMilliseconds % EVOLUTION_LOOP_MILLISECONDS) / EVOLUTION_MILLISECONDS);
+  for (const { canvas, fromPetState, toPetState } of evolutionCanvases) drawEvolution(canvas, fromPetState, toPetState, progress, Math.floor(nowMilliseconds / 60));
+  requestAnimationFrame(drawEvolutionGallery);
+};
+requestAnimationFrame(drawEvolutionGallery);
+
 let galleryFrame = 0;
 setInterval(() => {
   galleryFrame += 1;

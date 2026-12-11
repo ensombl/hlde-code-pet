@@ -1,8 +1,8 @@
 // Ducky on the desktop: it owns the simulation, eats every judged agent run, and floats over HLDE.
-import { drawPet } from "./pet-renderer.js";
-import { eatVerdict, hatchNewEgg, moodOf, statusSummaryOf, MAXIMUM_HAPPINESS } from "./pet-life.js";
+import { drawEvolution, drawPet } from "./pet-renderer.js";
+import { eatVerdict, hatchNewEgg, moodOf, stageOf, statusSummaryOf, MAXIMUM_HAPPINESS } from "./pet-life.js";
 import { renderGraveyard, renderPetStats } from "./pet-stats.js";
-import { PET_CANVAS_PIXELS, PET_STATE_SETTING_KEY, isRealAgentRunVerdict } from "./pet-shared.js";
+import { EVOLUTION_MILLISECONDS, PET_CANVAS_PIXELS, PET_STATE_SETTING_KEY, isRealAgentRunVerdict } from "./pet-shared.js";
 
 const GRAVEYARD_SETTING_KEY = "graveyard";
 const POSITION_SETTING_KEY = "position";
@@ -44,6 +44,7 @@ export default function activate(hlde) {
   let momentaryMoodTimer = 0;
   let lastPettedAtMilliseconds = 0;
   let frameNumber = 0;
+  let evolutionOrNull = null;
   // Settings writes go one at a time, since each one rewrites the plugin's whole settings object.
   let settingsWriteQueue = Promise.resolve();
   const saveSetting = (settingKey, settingValue) => (settingsWriteQueue = settingsWriteQueue.then(() => hlde.settings.set(settingKey, settingValue)).catch((error) => hlde.log("Could not save", settingKey, error)));
@@ -88,15 +89,19 @@ export default function activate(hlde) {
     void saveSetting(EATEN_RUN_IDS_SETTING_KEY, eatenRunIds);
     // A meal caught up on later still counts on the day the run was judged, so ghost days are not lost.
     const mealAtMilliseconds = isCatchingUp && Number.isFinite(verdict.judgedAtMilliseconds) ? verdict.judgedAtMilliseconds : Date.now();
+    const petStateBeforeMeal = petState;
     const meal = eatVerdict(petState, verdict, mealAtMilliseconds);
     petState = meal.petState;
+    const hasGrown = stageOf(petState).stageName !== stageOf(petStateBeforeMeal).stageName && !meal.tombstoneOrNull;
     if (meal.tombstoneOrNull) {
       graveyard = [meal.tombstoneOrNull, ...graveyard];
       void saveSetting(GRAVEYARD_SETTING_KEY, graveyard);
       petState = hatchNewEgg(mealAtMilliseconds, [meal.tombstoneOrNull.petName]);
     }
     savePet();
-    if (!isCatchingUp) {
+    if (isCatchingUp) return;
+    if (hasGrown) evolve(petStateBeforeMeal, meal.speech);
+    else {
       showMomentaryMood("eating");
       say(meal.speech);
     }
@@ -148,8 +153,27 @@ export default function activate(hlde) {
   let savedPositionOrNull = null;
   const keepPetInWindow = () => placePet(savedPositionOrNull ?? defaultPosition());
 
+  // Growing into a new stage plays the evolution smoothly, then says what it grew into.
+  const evolve = (fromPetState, speech) => {
+    const evolution = { fromPetState, startedAtMilliseconds: performance.now() };
+    evolutionOrNull = evolution;
+    const drawEvolutionFrame = (nowMilliseconds) => {
+      if (isDisposed || evolutionOrNull !== evolution) return;
+      const progress = (nowMilliseconds - evolution.startedAtMilliseconds) / EVOLUTION_MILLISECONDS;
+      if (progress >= 1) {
+        evolutionOrNull = null;
+        say(speech);
+        showMomentaryMood("happy");
+        return;
+      }
+      drawEvolution(canvas, evolution.fromPetState, petState, progress, Math.floor(nowMilliseconds / 60));
+      requestAnimationFrame(drawEvolutionFrame);
+    };
+    requestAnimationFrame(drawEvolutionFrame);
+  };
+
   const animationTimer = setInterval(() => {
-    if (!petState) return;
+    if (!petState || evolutionOrNull) return;
     frameNumber += 1;
     drawPet(canvas, petState, frameNumber, currentMood());
   }, FRAME_MILLISECONDS);
