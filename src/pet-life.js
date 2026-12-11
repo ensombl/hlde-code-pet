@@ -41,7 +41,7 @@ const PROMOTION_SPEECHES_BY_STAGE_NAME = {
   consultant: (petName) => `${petName} made Consultant. Next slide, please.`,
   "senior-consultant": (petName) => `${petName} made Senior Consultant. Pulling all-nighters at the whiteboard.`,
   partner: (petName) => `${petName} made Partner. Corner office, whisky, city lights.`,
-  "consultant-of-consultants": (petName) => `${petName} is the Consultant of Consultants. Every consultant dances on its strings. Take a bow.`,
+  "consultant-of-consultants": (petName) => `${petName} is the Consultant of Consultants. Lambo's parked outside.`,
 };
 
 const clamp = (value, minimum, maximum) => Math.min(maximum, Math.max(minimum, value));

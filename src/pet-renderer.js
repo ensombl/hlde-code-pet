@@ -17,7 +17,7 @@ const DUCK_SHAPES_BY_STAGE_NAME = {
   consultant: { ...GROWN_DUCK_SHAPE, outfit: { suitColor: "#33364a", neckwear: "turtleneck", hasHeadsetMic: true }, backdrop: "slide" },
   "senior-consultant": { ...GROWN_DUCK_SHAPE, outfit: { suitColor: "#2c3a66", neckwear: "loosened-tie", hasMessyHair: true, hasMarkerBehindHead: true, hasCoffee: true }, backdrop: "whiteboard" },
   partner: { ...GROWN_DUCK_SHAPE, outfit: { suitColor: "#24262f", neckwear: "silk-tie", hasPocketSquare: true, hasSlickedHair: true, hasWhiskey: true }, backdrop: "skyline" },
-  "consultant-of-consultants": { ...GROWN_DUCK_SHAPE, outfit: { suitColor: "#2a1838", neckwear: "cape-collar", hasCapeLining: true, hasTopHat: true, hasPuppets: true }, backdrop: "puppet-theatre" },
+  "consultant-of-consultants": { ...GROWN_DUCK_SHAPE, outfit: { suitColor: "#1a1b22", neckwear: "popped-collar", hasGoldChain: true, hasPompadour: true, hasSunglasses: true, hasAura: true }, backdrop: "lambo" },
 };
 const DUCK_YELLOW = "#ffd43b";
 const DUCKLING_YELLOW = "#ffe680";
@@ -46,7 +46,9 @@ const TURTLENECK_COLOR = "#15161c";
 const TIE_RED = "#d63a4a";
 const SILK_TIE_BURGUNDY = "#7a1a30";
 const WHISKY_AMBER = "#d98a2b";
-const CAPE_LINING_RED = "#c22a3a";
+const POMADE_BROWN = "#4a3020";
+const POMADE_SHINE = "#8a6440";
+const LAMBO_PURPLE = "#7b3fe4";
 const MONEY_GREEN = "#4caf50";
 const PHONE_BLACK = "#1c1d24";
 const COFFEE_BROWN = "#6b3e22";
@@ -166,11 +168,10 @@ export function drawPet(canvas, petState, frameNumber, momentaryMoodOrNull = nul
   const headCenterY = bodyCenterY - bodyHalfHeight - headRadius * 0.42 - neckLength + headDroop;
 
   // Tail, body and head share one outline.
-  // A grown duck's outfit covers its body, tail and wing; a ghost keeps it, faded like the rest of it.
-  const outfit = duckShape.outfit && isGhost ? { ...duckShape.outfit, suitColor: duckShape.outfit.suitColor && ghostlyColorOf(duckShape.outfit.suitColor) } : duckShape.outfit ?? null;
+  // A grown duck's outfit covers its body, tail and wing; a ghost has left it all behind.
+  const outfit = isGhost ? null : duckShape.outfit ?? null;
   const suitColorOrNull = outfit?.suitColor ?? null;
   const suitPalette = suitColorOrNull ? { ...paletteOf(suitColorOrNull), highlight: mixOf(suitColorOrNull, "#ffffff", 0.18) } : bodyPalette;
-  const drawWorn = (drawing) => (isGhost ? drawFaded(grid, drawing) : drawing());
   const tailBaseX = bodyCenterX - bodyHalfWidth * 0.78;
   fillTriangle(grid, [tailBaseX, bodyCenterY - bodyHalfHeight * 0.05], [bodyCenterX - bodyHalfWidth * 1.12, bodyCenterY - bodyHalfHeight * 1.05], [tailBaseX + bodyHalfWidth * 0.3, bodyCenterY - bodyHalfHeight * 0.55], suitPalette.shade);
   fillShadedEllipse(grid, bodyCenterX, bodyCenterY, bodyHalfWidth, bodyHalfHeight, suitPalette);
@@ -209,7 +210,7 @@ export function drawPet(canvas, petState, frameNumber, momentaryMoodOrNull = nul
     const tuftPixels = duckShape.hasCurl ? [[0, 0], [0, -1], [1, -2], [2, -2], [3, -1], [2, 0]] : [[-2, 0], [-2, -1], [0, 0], [0, -1], [0, -2], [2, 0], [2, -1]];
     for (const [offsetX, offsetY] of tuftPixels) setPixel(grid, headCenterX - 1 + offsetX, tuftTopY + offsetY, tuftColor);
   }
-  if (duckShape.hasMohawk) drawWorn(() => {
+  if (duckShape.hasMohawk) {
     // A teen's hot pink mohawk, swaying as it bobs.
     for (let spikeIndex = 0; spikeIndex < 5; spikeIndex++) {
       const spikeBaseX = headCenterX - 6 + spikeIndex * 3;
@@ -221,23 +222,8 @@ export function drawPet(canvas, petState, frameNumber, momentaryMoodOrNull = nul
         for (let offsetX = 0; offsetX < spikeWidth; offsetX++) setPixel(grid, spikeBaseX + offsetX - Math.round((step / spikeHeight) * 2) + (step > 3 ? sway : 0), spikeBaseY - step, step > spikeHeight - 3 ? MOHAWK_TIP_COLOR : offsetX === 0 ? MOHAWK_SHINE_COLOR : MOHAWK_COLOR);
       }
     }
-  });
-  if (outfit?.hasPuppets) drawWorn(() => {
-    // The consultants it consults: two little suited ducks it works like puppets, dancing on its strings.
-    for (const [puppetX, puppetPhase] of PUPPET_POSITIONS) {
-      const puppetY = puppetYOf(frameNumber, puppetPhase);
-      fillShadedEllipse(grid, puppetX, puppetY, 3.5, 2.5, paletteOf("#2c3a66"));
-      fillShadedEllipse(grid, puppetX - 1, puppetY - 4, 2.4, 2.4, paletteOf(DUCK_YELLOW));
-      setPixel(grid, puppetX - 4, puppetY - 4, BEAK_ORANGE);
-      setPixel(grid, puppetX - 5, puppetY - 4, BEAK_ORANGE);
-      setPixel(grid, puppetX - 2, puppetY - 1, TIE_RED);
-      setPixel(grid, puppetX - 2, puppetY, TIE_RED);
-    }
-  });
+  }
   outlineGrid(grid, bodyPalette.outline);
-  if (outfit?.hasPuppets) drawWorn(() => {
-    for (const [puppetX, puppetPhase] of PUPPET_POSITIONS) setPixel(grid, puppetX - 2, puppetYOf(frameNumber, puppetPhase) - 5, EYE_COLOR);
-  });
   if (isBeakOpen) for (let x = Math.round(beakStartX); x < beakStartX + beakLength * 0.9; x++) for (let y = Math.round(beakY + 2); y <= beakY + 2.6; y++) setPixel(grid, x, y, isGhost ? GHOST_EYE_COLOR : MOUTH_COLOR);
   if (isGhost) {
     // Its tongue lolls out of its open beak.
@@ -265,10 +251,8 @@ export function drawPet(canvas, petState, frameNumber, momentaryMoodOrNull = nul
     // What it wears at the neck, then whatever the rank carries.
     const neckTopY = Math.round(bodyCenterY - bodyHalfHeight + 1);
     const neckCenterX = Math.round(headCenterX + headRadius * 0.15);
-    drawWorn(() => {
-      drawNeckwear(grid, outfit, { neckCenterX, neckTopY, bodyCenterY, headCenterX, headCenterY, headRadius });
-      drawCareerProps(grid, outfit, { headCenterX, headCenterY, headRadius, bodyCenterX, bodyCenterY, bodyHalfWidth, bodyHalfHeight, neckCenterX, neckTopY, beakStartX, beakY }, frameNumber);
-    });
+    drawNeckwear(grid, outfit, { neckCenterX, neckTopY, bodyCenterY, headCenterX, headCenterY, headRadius });
+    drawCareerProps(grid, outfit, { headCenterX, headCenterY, headRadius, bodyCenterX, bodyCenterY, bodyHalfWidth, bodyHalfHeight, neckCenterX, neckTopY, beakStartX, beakY }, frameNumber);
   }
 
   // The face.
@@ -298,6 +282,13 @@ export function drawPet(canvas, petState, frameNumber, momentaryMoodOrNull = nul
       setPixel(grid, eyeX + eyeSize - 1, eyeY + eyeSize - 1, mixOf(EYE_COLOR, SPARKLE_COLOR, 0.5));
     }
   }
+  if (outfit?.hasSunglasses && !isGhost) {
+    // Dark shades over its eyes whatever its mood, an arm to the ear, and a glint that sweeps across.
+    for (let y = eyeY - 1; y <= eyeY + eyeSize; y++) for (let x = eyeX - 2; x <= eyeX + eyeSize + 3; x++) setPixel(grid, x, y, y === eyeY - 1 ? "#000000" : "#101018");
+    for (let x = eyeX - 9; x < eyeX - 2; x++) setPixel(grid, x, eyeY - 1 + Math.round((eyeX - 2 - x) * 0.15), "#101018");
+    const glintX = eyeX - 1 + (frameNumber % 12);
+    if (glintX <= eyeX + eyeSize + 2) for (let step = 0; step < 2; step++) setPixel(grid, glintX + step, eyeY + eyeSize - 1 - step, "#ffffff");
+  }
   if (!isGhost && mood !== "sick") for (let offsetX = 0; offsetX < 3; offsetX++) for (let offsetY = 0; offsetY < 2; offsetY++) setPixel(grid, eyeX + offsetX + 1, eyeY + eyeSize + 3 + offsetY, mixOf(bodyColor, BLUSH_COLOR, mood === "happy" ? 0.75 : 0.5));
   if (mood === "sick") for (const [offsetX, offsetY] of [[0, 0], [0, 1], [-1, 2], [0, 2], [1, 2]]) setPixel(grid, headCenterX - headRadius * 0.55 + offsetX, headCenterY - headRadius * 0.6 + offsetY, SWEAT_COLOR);
 
@@ -319,17 +310,17 @@ export function drawPet(canvas, petState, frameNumber, momentaryMoodOrNull = nul
   if (isGhost) {
     // A halo hovers over its head.
     const haloCenterX = headCenterX - 1;
-    const haloCenterY = Math.max(2, headCenterY - headRadius - (outfit?.hasPropellerBeanie || outfit?.hasTopHat ? 11 : 4) + Math.round(Math.sin(frameNumber / 2)));
+    const haloCenterY = Math.max(2, headCenterY - headRadius - (outfit?.hasPropellerBeanie || outfit?.hasPompadour ? 9 : 4) + Math.round(Math.sin(frameNumber / 2)));
     for (let angle = 0; angle < Math.PI * 2; angle += 0.12) setPixel(grid, haloCenterX + Math.cos(angle) * 7, haloCenterY + Math.sin(angle) * 1.6, Math.sin(angle) < -0.3 ? HALO_SHINE_COLOR : HALO_COLOR);
   }
   const ghostOpacity = GHOST_MINIMUM_OPACITY + (GHOST_MAXIMUM_OPACITY - GHOST_MINIMUM_OPACITY) * (0.5 + 0.5 * Math.sin(frameNumber / 2.5));
-  if (duckShape.backdrop) {
-    // What stands behind it: painted first, never outlined, and faded with a ghost.
+  if (duckShape.backdrop && !isGhost) {
+    // What stands behind it: painted first and never outlined.
     const backdropGrid = createCanvasGrid();
     drawBackdrop(backdropGrid, duckShape.backdrop, frameNumber);
-    if (isGhost) for (const gridRow of backdropGrid.colors) gridRow.forEach((pixelColor, x) => pixelColor && !pixelColor.startsWith("rgba") && (gridRow[x] = ghostlyColorOf(pixelColor)));
-    paintGrid(drawingContext, backdropGrid, pixelSize, isGhost ? ghostOpacity * 0.6 : 1);
+    paintGrid(drawingContext, backdropGrid, pixelSize, 1);
   }
+  if (outfit?.hasAura && !isGhost) drawAura(drawingContext, grid, frameNumber, pixelSize);
   paintGrid(drawingContext, grid, pixelSize, isGhost ? ghostOpacity : 1);
   if (isGhost) {
     // Little wisps of soul drift up and fade.
@@ -364,19 +355,6 @@ export function drawPet(canvas, petState, frameNumber, momentaryMoodOrNull = nul
   if (mood === "sleeping") drawSleepingZ(drawingContext, frameNumber, pixelSize);
 }
 
-// Where the puppet consultants hang, and their dance: each hops in turn.
-const PUPPET_POSITIONS = [[50, 0], [59, 2]];
-const puppetYOf = (frameNumber, puppetPhase) => WATERLINE_ROW - 4 - ((frameNumber + puppetPhase) % 4 < 2 ? 3 : 0);
-
-// Draws something a ghost wears: whatever the drawing paints is faded to the ghost's pale blue.
-function drawFaded(grid, drawing) {
-  const colorsBefore = grid.colors.map((row) => [...row]);
-  drawing();
-  for (let y = 0; y < SPRITE_SIZE; y++) for (let x = 0; x < SPRITE_SIZE; x++) if (grid.colors[y][x] && grid.colors[y][x] !== colorsBefore[y][x]) grid.colors[y][x] = ghostlyColorOf(grid.colors[y][x]);
-}
-
-const ghostlyColorOf = (color) => mixOf(color, GHOST_WHITE, 0.6);
-
 function drawNeckwear(grid, { neckwear }, { neckCenterX, neckTopY, bodyCenterY, headCenterX, headCenterY, headRadius }) {
   const colorOf = (color) => color;
   if (neckwear === "turtleneck") {
@@ -410,13 +388,32 @@ function drawNeckwear(grid, { neckwear }, { neckCenterX, neckTopY, bodyCenterY, 
     for (let x = neckCenterX - 1; x <= neckCenterX + 1; x++) setPixel(grid, x, neckTopY + 1, SILK_TIE_BURGUNDY);
     for (let y = neckTopY + 2; y <= bodyCenterY + 3; y++) for (let x = neckCenterX - (y > neckTopY + 4 ? 1 : 0); x <= neckCenterX; x++) setPixel(grid, x, y, (x + y) % 3 === 0 ? "#a8324a" : SILK_TIE_BURGUNDY);
     for (let x = neckCenterX - 2; x <= neckCenterX + 1; x++) setPixel(grid, x, neckTopY + 6, GOLD);
-  } else if (neckwear === "cape-collar") {
-    // A tall, pointed cape collar standing up behind its head.
-    const collarBackX = Math.round(headCenterX - headRadius - 1);
-    for (let step = 0; step < 12; step++) {
-      const collarY = neckTopY + 1 - step;
-      for (let x = collarBackX - Math.round(step * 0.35); x <= collarBackX + 2 - Math.round(step * 0.15); x++) setPixel(grid, x, collarY, step > 9 ? CAPE_LINING_RED : x === collarBackX + 2 - Math.round(step * 0.15) ? CAPE_LINING_RED : "#3d2452");
+  } else if (neckwear === "popped-collar") {
+    // A black polo with its collar popped and the placket open.
+    for (let y = neckTopY - 4; y <= neckTopY + 1; y++) {
+      const flare = Math.round((neckTopY + 1 - y) * 0.5);
+      for (const [fromX, toX] of [[neckCenterX - 8 - flare, neckCenterX - 4], [neckCenterX + 2, neckCenterX + 5 + flare]]) for (let x = fromX; x <= toX; x++) setPixel(grid, x, y, y === neckTopY - 4 || x === fromX ? "#3a3c48" : "#24262f");
     }
+    for (let y = neckTopY + 1; y <= neckTopY + 6; y++) setPixel(grid, neckCenterX - 1, y, "#3a3c48");
+    for (const buttonY of [neckTopY + 3, neckTopY + 5]) setPixel(grid, neckCenterX, buttonY, "#c9ccd6");
+  }
+}
+
+// A golden aura flaming up off its outline, pulsing.
+function drawAura(drawingContext, grid, frameNumber, pixelSize) {
+  const pulse = 0.5 + 0.5 * Math.sin(frameNumber / 2);
+  const auraReach = 5;
+  for (let y = 0; y < WATERLINE_ROW; y++) for (let x = 0; x < SPRITE_SIZE; x++) {
+    if (pixelAt(grid, x, y)) continue;
+    let nearestDistance = Infinity;
+    // Looking further down than up stretches the aura upward, like flames.
+    for (let offsetY = -2; offsetY <= 9; offsetY++) for (let offsetX = -auraReach; offsetX <= auraReach; offsetX++) if (pixelAt(grid, x + offsetX, y + offsetY)) nearestDistance = Math.min(nearestDistance, Math.hypot(offsetX, offsetY * 0.55));
+    if (nearestDistance > auraReach) continue;
+    const flameFlicker = ((x * 7 + Math.floor((y + frameNumber * 2) / 2) * 3) % 9) / 9;
+    if (nearestDistance > 2.5 && flameFlicker < 0.45) continue;
+    const strength = (1 - nearestDistance / (auraReach + 0.5)) * (0.6 + 0.4 * pulse);
+    drawingContext.fillStyle = nearestDistance < 1.6 ? `rgba(255, 246, 180, ${Math.min(1, strength * 1.2)})` : nearestDistance < 3 ? `rgba(255, 205, 60, ${strength})` : `rgba(255, 150, 30, ${strength * 0.8})`;
+    drawingContext.fillRect(x * pixelSize, y * pixelSize, pixelSize, pixelSize);
   }
 }
 
@@ -504,25 +501,28 @@ function drawBackdrop(grid, backdrop, frameNumber) {
       if (buildingHeight >= 34 && frameNumber % 4 < 2) setPixel(grid, buildingLeftX + Math.floor(buildingWidth / 2), buildingTopY - 5, "#ff4a4a");
       buildingLeftX += buildingWidth;
     }
-  } else if (backdrop === "puppet-theatre") {
-    // Its own puppet theatre: red velvet curtains, a gold valance, and a spotlight on the star.
-    for (let y = 0; y < WATERLINE_ROW; y++) {
-      const curtainWidth = 7 + Math.round(Math.max(0, y - 30) * 0.15);
-      for (let x = 0; x < curtainWidth; x++) {
-        const foldColor = x % 3 === 0 ? "#7a1424" : x % 3 === 1 ? CAPE_LINING_RED : "#a01c2e";
-        setPixel(grid, x, y, foldColor);
-        setPixel(grid, SPRITE_SIZE - 1 - x, y, foldColor);
+  } else if (backdrop === "lambo") {
+    // A purple Lambo parked behind it, its paint gleaming, under a sky of money-green sparkles.
+    const carLeftX = 1;
+    const carBottomY = 22;
+    const carProfile = [[0, 3], [2, 4], [5, 5], [8, 7], [11, 8], [14, 8], [17, 7], [20, 6], [23, 5], [26, 4], [28, 3]];
+    for (let x = 0; x <= 28; x++) {
+      const nextIndex = carProfile.findIndex(([profileX]) => profileX >= x);
+      const [rightX, rightHeight] = carProfile[nextIndex];
+      const [leftX, leftHeight] = carProfile[Math.max(0, nextIndex - 1)];
+      const roofHeight = rightX === leftX ? rightHeight : Math.round(leftHeight + ((x - leftX) / (rightX - leftX)) * (rightHeight - leftHeight));
+      for (let y = carBottomY - roofHeight; y <= carBottomY; y++) {
+        const isWindow = y < carBottomY - 4 && x > 9 && x < 21 && y > carBottomY - roofHeight;
+        const isGleam = (x + y * 2 + frameNumber * 2) % 26 < 2;
+        setPixel(grid, carLeftX + x, y, isWindow ? "#1a2030" : isGleam ? "#e4c8ff" : y === carBottomY - roofHeight ? "#b07cff" : y > carBottomY - 2 ? "#4a1f8c" : LAMBO_PURPLE);
       }
     }
-    for (let x = 0; x < SPRITE_SIZE; x++) for (let y = 0; y <= 3 + ((x % 8) < 4 ? 1 : 0); y++) setPixel(grid, x, y, y === 0 ? "#fff0a8" : y > 3 ? "#b8901c" : GOLD);
-    for (const tasselX of [8, 55]) for (let y = 4; y <= 8; y++) setPixel(grid, tasselX, y, y === 8 ? "#fff0a8" : GOLD);
-    for (let y = 4; y < WATERLINE_ROW; y++) {
-      const halfWidth = 3 + (y - 4) * 0.42;
-      for (let x = Math.round(32 - halfWidth); x <= 32 + halfWidth; x++) if (x > 7 && x < SPRITE_SIZE - 8) setPixel(grid, x, y, `rgba(255, 240, 180, ${0.1 + 0.04 * Math.sin(frameNumber / 3)})`);
-    }
-    for (let sparkleIndex = 0; sparkleIndex < 4; sparkleIndex++) {
-      const sparklePhase = (frameNumber + sparkleIndex * 4) % 12;
-      if (sparklePhase < 4) setPixel(grid, [14, 26, 40, 50][sparkleIndex], [10, 6, 12, 8][sparkleIndex] + sparklePhase, "#fff0a8");
+    for (const wheelX of [carLeftX + 6, carLeftX + 22]) for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) if (Math.hypot(x, y) <= 2.4) setPixel(grid, wheelX + x, carBottomY + y, Math.hypot(x, y) < 1 ? "#c9ccd6" : "#101018");
+    setPixel(grid, carLeftX + 28, carBottomY - 2, "#fff3b0");
+    setPixel(grid, carLeftX + 1, carBottomY - 2, "#ff4a4a");
+    for (let sparkleIndex = 0; sparkleIndex < 5; sparkleIndex++) {
+      const sparklePhase = (frameNumber + sparkleIndex * 3) % 10;
+      if (sparklePhase < 3) setPixel(grid, [36, 46, 58, 8, 22][sparkleIndex], [6, 3, 10, 30, 4][sparkleIndex] - sparklePhase, sparkleIndex % 2 ? GOLD : "#9be89b");
     }
   }
 }
@@ -586,6 +586,24 @@ function drawCareerProps(grid, outfit, { headCenterX, headCenterY, headRadius, b
     const markerY = Math.round(headCenterY - headRadius + 3);
     for (let step = 0; step < 7; step++) setPixel(grid, markerX - step, markerY - Math.round(step * 0.6), step < 2 ? SHIRT_WHITE : step === 6 ? "#1d4fbf" : "#3d6fd6");
   }
+  if (outfit.hasPompadour) {
+    // Slicked-back finance-bro hair: a tall wave at the front swept back, with a shine.
+    for (let x = headCenterX - 9; x <= headCenterX + 6; x++) {
+      const frontness = (x - (headCenterX - 9)) / 15;
+      const hairHeight = Math.round(2 + frontness * 4);
+      const hairBottomY = Math.round(headTopY + 3 + (1 - frontness) * 2);
+      for (let y = hairBottomY - hairHeight; y <= hairBottomY; y++) setPixel(grid, x, y, y === hairBottomY - hairHeight ? POMADE_SHINE : (x + y) % 4 === 0 ? "#2a1c12" : POMADE_BROWN);
+    }
+    for (let step = 0; step < 6; step++) setPixel(grid, headCenterX - 6 + step * 2, Math.round(headTopY + 1 - step * 0.5) + (frameNumber % 6 === step ? 0 : 1), "#c89a66");
+  }
+  if (outfit.hasGoldChain) {
+    // A heavy gold chain over the polo.
+    for (let step = 0; step <= 16; step++) {
+      const chainX = neckCenterX - 9 + step;
+      const chainY = neckTopY + 1 + Math.round(Math.sin((step / 16) * Math.PI) * 6);
+      setPixel(grid, chainX, chainY, step % 2 ? GOLD : "#fff0a8");
+    }
+  }
   if (outfit.hasMessyHair) {
     // An all-nighter: three feathers sticking up every which way.
     for (const [offsetX, strand] of [[-4, [[0, 0], [-1, -1], [-1, -2]]], [-1, [[0, 0], [0, -1], [1, -2], [1, -3]]], [2, [[0, 0], [1, -1], [2, -1]]]]) for (const [strandX, strandY] of strand) setPixel(grid, headCenterX + offsetX + strandX, headTopY + strandY, darkOf(DUCK_YELLOW, 0.12));
@@ -606,38 +624,7 @@ function drawCareerProps(grid, outfit, { headCenterX, headCenterY, headRadius, b
     }
     if (frameNumber % 6 < 3) setPixel(grid, glassLeftX + 1, glassTopY + 1, "#ffffff");
   }
-  if (outfit.hasTopHat) {
-    // A showman's top hat with a red band, tipped at an angle.
-    const hatLeftX = Math.round(headCenterX - 6);
-    const hatBaseY = Math.round(headTopY + 2);
-    for (let x = hatLeftX - 2; x <= hatLeftX + 13; x++) setPixel(grid, x, hatBaseY - Math.round((x - hatLeftX) * 0.12), "#14121a");
-    for (let y = 1; y <= 6; y++) for (let x = hatLeftX + 1; x <= hatLeftX + 10; x++) {
-      const tiltedY = hatBaseY - y - Math.round((x - hatLeftX) * 0.12);
-      setPixel(grid, x, tiltedY, y === 2 ? CAPE_LINING_RED : y === 6 ? "#2e2a3a" : x === hatLeftX + 2 ? "#3a3548" : "#1c1a24");
-    }
-  }
-  if (outfit.hasCapeLining) {
-    // The cape's red lining shows along its hem.
-    const capeColors = new Set([...Object.values(paletteOf(outfit.suitColor)), mixOf(outfit.suitColor, "#ffffff", 0.18)]);
-    for (let x = 0; x < SPRITE_SIZE; x++) for (let y = WATERLINE_ROW - 1; y > 0; y--) {
-      if (!capeColors.has(pixelAt(grid, x, y))) continue;
-      setPixel(grid, x, y, CAPE_LINING_RED);
-      break;
-    }
-  }
-  if (outfit.hasPuppets) {
-    // The control bar it holds out, with a string down to each puppet.
-    const barY = Math.round(bodyCenterY - bodyHalfHeight - 4);
-    const barLeftX = PUPPET_POSITIONS[0][0] - 3;
-    const barRightX = PUPPET_POSITIONS[1][0];
-    const barTilt = frameNumber % 4 < 2 ? 1 : -1;
-    for (let x = barLeftX; x <= barRightX; x++) setPixel(grid, x, barY + Math.round(((x - barLeftX) / (barRightX - barLeftX) - 0.5) * barTilt * 2), "#7a4a26");
-    for (let y = barY - 3; y <= barY + 3; y++) setPixel(grid, Math.round((barLeftX + barRightX) / 2), y, "#7a4a26");
-    for (const [puppetX, puppetPhase] of PUPPET_POSITIONS) {
-      const stringBottomY = puppetYOf(frameNumber, puppetPhase) - 7;
-      for (let y = barY + 2; y <= stringBottomY; y++) setPixel(grid, puppetX - 1, y, "#d8d4e8");
-    }
-  }
+
 }
 
 function paintGrid(drawingContext, grid, pixelSize, opacity) {
