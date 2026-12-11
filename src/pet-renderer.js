@@ -17,7 +17,8 @@ const DUCK_SHAPES_BY_STAGE_NAME = {
   consultant: { ...GROWN_DUCK_SHAPE, outfit: { suitColor: "#33364a", neckwear: "turtleneck", hasHeadsetMic: true }, backdrop: "slide" },
   "senior-consultant": { ...GROWN_DUCK_SHAPE, outfit: { suitColor: "#2c3a66", neckwear: "loosened-tie", hasMessyHair: true, hasMarkerBehindHead: true, hasCoffee: true }, backdrop: "whiteboard" },
   partner: { ...GROWN_DUCK_SHAPE, outfit: { suitColor: "#24262f", neckwear: "silk-tie", hasPocketSquare: true, hasSlickedHair: true, hasWhiskey: true }, backdrop: "skyline" },
-  "consultant-of-consultants": { ...GROWN_DUCK_SHAPE, outfit: { suitColor: "#1a1b22", neckwear: "popped-collar", hasGoldChain: true, hasPompadour: true, hasSunglasses: true, hasAura: true }, backdrop: "lambo" },
+  // The duck that made it: solid gold, aviators, its own consultants in orbit, floating on a pile of coins.
+  "consultant-of-consultants": { ...GROWN_DUCK_SHAPE, bodyColor: "#f2b82a", outfit: { suitColor: null, neckwear: null, hasGoldChain: true, hasDiamondPendant: true, hasAviators: true, hasGoldShine: true }, backdrop: "golden-rays", hasOrbitingConsultants: true, floatsOnCoins: true },
 };
 const DUCK_YELLOW = "#ffd43b";
 const DUCKLING_YELLOW = "#ffe680";
@@ -46,9 +47,6 @@ const TURTLENECK_COLOR = "#15161c";
 const TIE_RED = "#d63a4a";
 const SILK_TIE_BURGUNDY = "#7a1a30";
 const WHISKY_AMBER = "#d98a2b";
-const POMADE_BROWN = "#4a3020";
-const POMADE_SHINE = "#8a6440";
-const LAMBO_PURPLE = "#7b3fe4";
 const MONEY_GREEN = "#4caf50";
 const PHONE_BLACK = "#1c1d24";
 const COFFEE_BROWN = "#6b3e22";
@@ -146,7 +144,7 @@ export function drawPet(canvas, petState, frameNumber, momentaryMoodOrNull = nul
   }
   const isGhost = mood === "ghost";
   const duckShape = DUCK_SHAPES_BY_STAGE_NAME[stageName];
-  let bodyColor = isGhost ? GHOST_WHITE : stageName === "duckling" ? DUCKLING_YELLOW : DUCK_YELLOW;
+  let bodyColor = isGhost ? GHOST_WHITE : duckShape.bodyColor ?? (stageName === "duckling" ? DUCKLING_YELLOW : DUCK_YELLOW);
   let beakColor = isGhost ? "#b9c0d8" : BEAK_ORANGE;
   if (mood === "sick") {
     bodyColor = mixOf(bodyColor, SICK_GREEN, 0.5);
@@ -255,6 +253,17 @@ export function drawPet(canvas, petState, frameNumber, momentaryMoodOrNull = nul
     drawCareerProps(grid, outfit, { headCenterX, headCenterY, headRadius, bodyCenterX, bodyCenterY, bodyHalfWidth, bodyHalfHeight, neckCenterX, neckTopY, beakStartX, beakY }, frameNumber);
   }
 
+  if (outfit?.hasGoldShine) {
+    // Solid gold: a bright band of light sweeps across it now and then.
+    const goldColors = new Set(Object.values(bodyPalette));
+    const shinePosition = (frameNumber * 3) % 90;
+    for (let y = 0; y < WATERLINE_ROW; y++) for (let x = 0; x < SPRITE_SIZE; x++) {
+      const bandOffset = x + y * 0.6 - shinePosition;
+      if (goldColors.has(pixelAt(grid, x, y)) && bandOffset >= 0 && bandOffset < 3) setPixel(grid, x, y, bandOffset < 1.5 ? "#fffbe6" : "#ffe58a");
+    }
+  }
+  if (duckShape.hasOrbitingConsultants && !isGhost) for (const orbitingConsultant of orbitingConsultantsOf(frameNumber)) if (orbitingConsultant.isInFront) drawOrbitingConsultant(grid, orbitingConsultant);
+
   // The face.
   const eyeX = Math.round(headCenterX + headRadius * 0.18);
   const eyeY = Math.round(headCenterY - headRadius * 0.3);
@@ -282,12 +291,21 @@ export function drawPet(canvas, petState, frameNumber, momentaryMoodOrNull = nul
       setPixel(grid, eyeX + eyeSize - 1, eyeY + eyeSize - 1, mixOf(EYE_COLOR, SPARKLE_COLOR, 0.5));
     }
   }
-  if (outfit?.hasSunglasses && !isGhost) {
-    // Dark shades over its eyes whatever its mood, an arm to the ear, and a glint that sweeps across.
-    for (let y = eyeY - 1; y <= eyeY + eyeSize; y++) for (let x = eyeX - 2; x <= eyeX + eyeSize + 3; x++) setPixel(grid, x, y, y === eyeY - 1 ? "#000000" : "#101018");
-    for (let x = eyeX - 9; x < eyeX - 2; x++) setPixel(grid, x, eyeY - 1 + Math.round((eyeX - 2 - x) * 0.15), "#101018");
-    const glintX = eyeX - 1 + (frameNumber % 12);
-    if (glintX <= eyeX + eyeSize + 2) for (let step = 0; step < 2; step++) setPixel(grid, glintX + step, eyeY + eyeSize - 1 - step, "#ffffff");
+  if (outfit?.hasAviators) {
+    // Gold-rimmed aviators whatever its mood; the lens reflects a chart going up and to the right.
+    const lensLeftX = eyeX - 3;
+    const lensTopY = eyeY - 2;
+    for (let row = 0; row <= 6; row++) {
+      const rowInset = row < 4 ? 0 : row - 3;
+      for (let x = lensLeftX + rowInset; x <= lensLeftX + 8 - Math.floor(rowInset / 2); x++) {
+        const isRim = row === 0 || row === 6 || x === lensLeftX + rowInset || x === lensLeftX + 8 - Math.floor(rowInset / 2);
+        setPixel(grid, x, lensTopY + row, isRim ? GOLD : row < 3 ? "#1f4a3c" : "#143026");
+      }
+    }
+    for (let step = 0; step <= 4; step++) setPixel(grid, lensLeftX + 2 + step, lensTopY + 4 - Math.round(step * 0.6) - (step === 2 ? 1 : 0), "#5cff8a");
+    setPixel(grid, lensLeftX + 6, lensTopY + 1, "#5cff8a");
+    for (let x = lensLeftX - 7; x < lensLeftX; x++) setPixel(grid, x, lensTopY + 1 + Math.round((lensLeftX - x) * 0.12), GOLD);
+    if (frameNumber % 10 < 2) setPixel(grid, lensLeftX + 2, lensTopY + 1, "#ffffff");
   }
   if (!isGhost && mood !== "sick") for (let offsetX = 0; offsetX < 3; offsetX++) for (let offsetY = 0; offsetY < 2; offsetY++) setPixel(grid, eyeX + offsetX + 1, eyeY + eyeSize + 3 + offsetY, mixOf(bodyColor, BLUSH_COLOR, mood === "happy" ? 0.75 : 0.5));
   if (mood === "sick") for (const [offsetX, offsetY] of [[0, 0], [0, 1], [-1, 2], [0, 2], [1, 2]]) setPixel(grid, headCenterX - headRadius * 0.55 + offsetX, headCenterY - headRadius * 0.6 + offsetY, SWEAT_COLOR);
@@ -299,8 +317,20 @@ export function drawPet(canvas, petState, frameNumber, momentaryMoodOrNull = nul
     setPixel(grid, bodyCenterX - bodyHalfWidth * 0.55, bodyCenterY - bodyHalfHeight * 0.45, "#ffffff");
   }
 
-  // Under the waterline the duck is tinted, and ripples drift past.
-  if (!isGhost) {
+  if (duckShape.floatsOnCoins && !isGhost) {
+    // It sits on a heap of gold coins instead of water; now and then one glints.
+    for (let x = 2; x < SPRITE_SIZE - 2; x++) {
+      const heapTopY = Math.round(WATERLINE_ROW - 3 + ((x - 32) / 30) ** 2 * 9);
+      for (let y = heapTopY; y < SPRITE_SIZE - 3; y++) {
+        const coinColumn = Math.floor((x + (Math.floor(y / 2) % 2) * 2) / 4);
+        const coinRow = Math.floor(y / 2);
+        const isCoinEdge = (x + (Math.floor(y / 2) % 2) * 2) % 4 === 0 || y % 2 === 1;
+        const isGlinting = (coinColumn * 7 + coinRow * 5 + Math.floor(frameNumber / 2)) % 23 === 0;
+        setPixel(grid, x, y, isGlinting ? "#fffbe6" : y === heapTopY ? "#ffe58a" : isCoinEdge ? "#b8861c" : (coinColumn + coinRow) % 3 === 0 ? "#f7d154" : GOLD);
+      }
+    }
+  } else if (!isGhost) {
+    // Under the waterline the duck is tinted, and ripples drift past.
     for (let y = WATERLINE_ROW; y < SPRITE_SIZE; y++) for (let x = 0; x < SPRITE_SIZE; x++) if (pixelAt(grid, x, y)) grid.colors[y][x] = mixOf(grid.colors[y][x], WATER_COLOR, SUBMERGED_TINT + (y - WATERLINE_ROW) * 0.08);
     const waterStartX = Math.round(bodyCenterX - bodyHalfWidth - 6);
     const waterEndX = Math.round(beakStartX + beakLength + 3);
@@ -310,18 +340,18 @@ export function drawPet(canvas, petState, frameNumber, momentaryMoodOrNull = nul
   if (isGhost) {
     // A halo hovers over its head.
     const haloCenterX = headCenterX - 1;
-    const haloCenterY = Math.max(2, headCenterY - headRadius - (outfit?.hasPropellerBeanie || outfit?.hasPompadour ? 9 : 4) + Math.round(Math.sin(frameNumber / 2)));
+    const haloCenterY = Math.max(2, headCenterY - headRadius - (outfit?.hasPropellerBeanie ? 9 : 4) + Math.round(Math.sin(frameNumber / 2)));
     for (let angle = 0; angle < Math.PI * 2; angle += 0.12) setPixel(grid, haloCenterX + Math.cos(angle) * 7, haloCenterY + Math.sin(angle) * 1.6, Math.sin(angle) < -0.3 ? HALO_SHINE_COLOR : HALO_COLOR);
   }
   const ghostOpacity = GHOST_MINIMUM_OPACITY + (GHOST_MAXIMUM_OPACITY - GHOST_MINIMUM_OPACITY) * (0.5 + 0.5 * Math.sin(frameNumber / 2.5));
-  if (duckShape.backdrop && !isGhost) {
-    // What stands behind it: painted first and never outlined.
+  // What stands behind it: painted first and never outlined. A ghost leaves it all behind, except a golden duck's glow.
+  const keepsBackdropAfterDeath = duckShape.backdrop === "golden-rays";
+  if (duckShape.backdrop && (!isGhost || keepsBackdropAfterDeath)) {
     const backdropGrid = createCanvasGrid();
     drawBackdrop(backdropGrid, duckShape.backdrop, frameNumber);
-    paintGrid(drawingContext, backdropGrid, pixelSize, 1);
+    if (duckShape.hasOrbitingConsultants && !isGhost) for (const orbitingConsultant of orbitingConsultantsOf(frameNumber)) if (!orbitingConsultant.isInFront) drawOrbitingConsultant(backdropGrid, orbitingConsultant);
+    paintGrid(drawingContext, backdropGrid, pixelSize, isGhost ? 0.8 : 1);
   }
-  // Its aura outlives it.
-  if (duckShape.outfit?.hasAura) drawAura(drawingContext, grid, frameNumber, pixelSize);
   paintGrid(drawingContext, grid, pixelSize, isGhost ? ghostOpacity : 1);
   if (isGhost) {
     // Little wisps of soul drift up and fade.
@@ -389,36 +419,49 @@ function drawNeckwear(grid, { neckwear }, { neckCenterX, neckTopY, bodyCenterY, 
     for (let x = neckCenterX - 1; x <= neckCenterX + 1; x++) setPixel(grid, x, neckTopY + 1, SILK_TIE_BURGUNDY);
     for (let y = neckTopY + 2; y <= bodyCenterY + 3; y++) for (let x = neckCenterX - (y > neckTopY + 4 ? 1 : 0); x <= neckCenterX; x++) setPixel(grid, x, y, (x + y) % 3 === 0 ? "#a8324a" : SILK_TIE_BURGUNDY);
     for (let x = neckCenterX - 2; x <= neckCenterX + 1; x++) setPixel(grid, x, neckTopY + 6, GOLD);
-  } else if (neckwear === "popped-collar") {
-    // A black polo: its collar folded flat over the chest in two points, the placket open.
-    for (let row = 0; row <= 3; row++) {
-      for (let x = neckCenterX - 8 + row; x <= neckCenterX - 3; x++) setPixel(grid, x, neckTopY + row, row === 0 ? "#3a3c48" : x === neckCenterX - 8 + row ? "#101018" : "#2a2c36");
-      for (let x = neckCenterX + 1; x <= neckCenterX + 5 - row; x++) setPixel(grid, x, neckTopY + row, row === 0 ? "#3a3c48" : x === neckCenterX + 5 - row ? "#101018" : "#2a2c36");
-    }
-    for (let y = neckTopY; y <= neckTopY + 6; y++) setPixel(grid, neckCenterX - 1, y, "#101018");
-    for (const buttonY of [neckTopY + 3, neckTopY + 5]) setPixel(grid, neckCenterX, buttonY, "#c9ccd6");
+
   }
 }
 
-// A golden aura flaming up off its outline, pulsing.
-function drawAura(drawingContext, grid, frameNumber, pixelSize) {
-  const pulse = 0.5 + 0.5 * Math.sin(frameNumber / 2);
-  const auraReach = 4;
-  for (let y = 0; y < WATERLINE_ROW; y++) for (let x = 0; x < SPRITE_SIZE; x++) {
-    if (pixelAt(grid, x, y)) continue;
-    let nearestDistance = Infinity;
-    // Looking further down than up stretches the aura upward, like flames.
-    for (let offsetY = -2; offsetY <= 9; offsetY++) for (let offsetX = -auraReach; offsetX <= auraReach; offsetX++) if (pixelAt(grid, x + offsetX, y + offsetY)) nearestDistance = Math.min(nearestDistance, Math.hypot(offsetX, offsetY * 0.55));
-    if (nearestDistance > auraReach) continue;
-    const flameFlicker = ((x * 7 + Math.floor((y + frameNumber * 2) / 2) * 3) % 9) / 9;
-    if (nearestDistance > 2.5 && flameFlicker < 0.45) continue;
-    const strength = (1 - nearestDistance / (auraReach + 0.5)) * (0.45 + 0.35 * pulse);
-    drawingContext.fillStyle = nearestDistance < 1.6 ? `rgba(255, 246, 180, ${Math.min(1, strength * 1.2)})` : nearestDistance < 3 ? `rgba(255, 205, 60, ${strength})` : `rgba(255, 150, 30, ${strength * 0.8})`;
-    drawingContext.fillRect(x * pixelSize, y * pixelSize, pixelSize, pixelSize);
-  }
+// Where its three consultants are on their orbit, and whether each is passing in front of it or behind.
+function orbitingConsultantsOf(frameNumber) {
+  return [0, 1, 2].map((consultantIndex) => {
+    const angle = frameNumber * 0.18 + (consultantIndex * Math.PI * 2) / 3;
+    return { x: Math.round(32 + Math.cos(angle) * 27), y: Math.round(36 + Math.sin(angle) * 7), isInFront: Math.sin(angle) > 0 };
+  });
+}
+
+// A tiny consultant duck in a suit and tie, carrying its laptop.
+function drawOrbitingConsultant(grid, { x, y }) {
+  fillShadedEllipse(grid, x, y, 3.2, 2.4, paletteOf("#2c3a66"));
+  fillShadedEllipse(grid, x + 1, y - 4, 2.3, 2.3, paletteOf(DUCK_YELLOW));
+  setPixel(grid, x + 4, y - 4, BEAK_ORANGE);
+  setPixel(grid, x + 3, y - 4, BEAK_ORANGE);
+  setPixel(grid, x + 2, y - 5, EYE_COLOR);
+  setPixel(grid, x + 1, y - 1, TIE_RED);
+  setPixel(grid, x + 1, y, TIE_RED);
+  for (let laptopX = x + 2; laptopX <= x + 5; laptopX++) setPixel(grid, laptopX, y + 1, "#9aa0b4");
+  for (let laptopY = y - 2; laptopY <= y; laptopY++) setPixel(grid, x + 5, laptopY, "#c9ccd6");
 }
 
 function drawBackdrop(grid, backdrop, frameNumber) {
+  if (backdrop === "golden-rays") {
+    // Slow golden rays turning behind it, and twinkles.
+    for (let y = 0; y < SPRITE_SIZE; y++) for (let x = 0; x < SPRITE_SIZE; x++) {
+      const distance = Math.hypot(x - 32, (y - 30) * 1.1);
+      if (distance < 6 || distance > 34) continue;
+      const rayPhase = ((Math.atan2(y - 30, x - 32) / (Math.PI * 2)) * 14 + frameNumber * 0.04) % 1;
+      if ((rayPhase + 1) % 1 < 0.42) setPixel(grid, x, y, `rgba(255, 206, 84, ${(0.34 * (1 - distance / 34)).toFixed(3)})`);
+    }
+    for (let twinkleIndex = 0; twinkleIndex < 5; twinkleIndex++) {
+      const twinklePhase = (frameNumber + twinkleIndex * 5) % 14;
+      if (twinklePhase > 3) continue;
+      const [twinkleX, twinkleY] = [[6, 8], [56, 6], [12, 26], [58, 24], [30, 2]][twinkleIndex];
+      setPixel(grid, twinkleX, twinkleY, "#fff3b0");
+      if (twinklePhase === 1) for (const [offsetX, offsetY] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) setPixel(grid, twinkleX + offsetX, twinkleY + offsetY, "#ffd84d");
+    }
+    return;
+  }
   if (backdrop === "bath-bubbles") {
     // Bath bubbles drifting up around a duckling.
     for (const [bubbleX, bubbleOffset, bubbleRadius] of [[9, 0, 2], [16, 13, 1.4], [50, 6, 2.4], [57, 20, 1.4]]) {
@@ -502,30 +545,7 @@ function drawBackdrop(grid, backdrop, frameNumber) {
       if (buildingHeight >= 34 && frameNumber % 4 < 2) setPixel(grid, buildingLeftX + Math.floor(buildingWidth / 2), buildingTopY - 5, "#ff4a4a");
       buildingLeftX += buildingWidth;
     }
-  } else if (backdrop === "lambo") {
-    // A purple Lambo parked behind it, its paint gleaming, under a sky of money-green sparkles.
-    // Parked right behind it, big and close.
-    const carLeftX = 0;
-    const carBottomY = 27;
-    const carProfile = [[0, 4], [3, 5], [7, 7], [11, 10], [15, 11], [19, 11], [23, 10], [27, 8], [31, 7], [35, 5], [38, 4]];
-    for (let x = 0; x <= 38; x++) {
-      const nextIndex = carProfile.findIndex(([profileX]) => profileX >= x);
-      const [rightX, rightHeight] = carProfile[nextIndex];
-      const [leftX, leftHeight] = carProfile[Math.max(0, nextIndex - 1)];
-      const roofHeight = rightX === leftX ? rightHeight : Math.round(leftHeight + ((x - leftX) / (rightX - leftX)) * (rightHeight - leftHeight));
-      for (let y = carBottomY - roofHeight; y <= carBottomY; y++) {
-        const isWindow = y < carBottomY - 6 && x > 12 && x < 28 && y > carBottomY - roofHeight;
-        const isGleam = (x + y * 2 + frameNumber * 2) % 26 < 2;
-        setPixel(grid, carLeftX + x, y, isWindow ? "#1a2030" : isGleam ? "#e4c8ff" : y === carBottomY - roofHeight ? "#b07cff" : y > carBottomY - 2 ? "#4a1f8c" : LAMBO_PURPLE);
-      }
-    }
-    for (const wheelX of [carLeftX + 8, carLeftX + 30]) for (let y = -3; y <= 3; y++) for (let x = -3; x <= 3; x++) if (Math.hypot(x, y) <= 3.3) setPixel(grid, wheelX + x, carBottomY + y, Math.hypot(x, y) < 1.4 ? "#c9ccd6" : "#101018");
-    for (let y = carBottomY - 3; y <= carBottomY - 2; y++) setPixel(grid, carLeftX + 38, y, "#fff3b0");
-    for (let y = carBottomY - 3; y <= carBottomY - 2; y++) setPixel(grid, carLeftX, y, "#ff4a4a");
-    for (let sparkleIndex = 0; sparkleIndex < 5; sparkleIndex++) {
-      const sparklePhase = (frameNumber + sparkleIndex * 3) % 10;
-      if (sparklePhase < 3) setPixel(grid, [36, 46, 58, 8, 22][sparkleIndex], [6, 3, 10, 30, 4][sparkleIndex] - sparklePhase, sparkleIndex % 2 ? GOLD : "#9be89b");
-    }
+
   }
 }
 
@@ -588,28 +608,20 @@ function drawCareerProps(grid, outfit, { headCenterX, headCenterY, headRadius, b
     const markerY = Math.round(headCenterY - headRadius + 3);
     for (let step = 0; step < 7; step++) setPixel(grid, markerX - step, markerY - Math.round(step * 0.6), step < 2 ? SHIRT_WHITE : step === 6 ? "#1d4fbf" : "#3d6fd6");
   }
-  if (outfit.hasPompadour) {
-    // Hair slicked flat and straight back over the crown, comb lines raking back, a wet shine.
-    const hairlineY = headCenterY - headRadius * 0.3;
-    const hairFrontX = headCenterX + headRadius * 0.35;
-    for (let y = Math.floor(headTopY - 1); y <= hairlineY + 3; y++) for (let x = Math.floor(headCenterX - headRadius - 1); x <= hairFrontX; x++) {
-      const isOnHead = Math.hypot(x + 0.5 - headCenterX, y + 0.5 - headCenterY) <= headRadius + 0.8;
-      // The hairline slopes down toward the back of the head.
-      const isAboveHairline = y <= hairlineY - (x - headCenterX) * 0.25;
-      if (!isOnHead || !isAboveHairline) continue;
-      const isCombLine = (x + Math.round(y * 1.6)) % 4 === 0;
-      setPixel(grid, x, y, isCombLine ? "#2a1c12" : y <= headTopY + 1 ? POMADE_SHINE : POMADE_BROWN);
-    }
-    const shineX = Math.round(headCenterX - 4 + (frameNumber % 8));
-    if (shineX < hairFrontX - 1) for (let step = 0; step < 3; step++) setPixel(grid, shineX - step, Math.round(headTopY + 1 + step * 0.5), "#c89a66");
-  }
   if (outfit.hasGoldChain) {
     // A heavy gold chain over the polo.
     for (let step = 0; step <= 16; step++) {
       const chainX = neckCenterX - 9 + step;
       const chainY = neckTopY + 1 + Math.round(Math.sin((step / 16) * Math.PI) * 6);
-      setPixel(grid, chainX, chainY, step % 2 ? GOLD : "#fff0a8");
+      setPixel(grid, chainX, chainY, step % 2 ? "#7a4a0a" : "#fff3b0");
     }
+  }
+  if (outfit.hasDiamondPendant) {
+    // A diamond hanging off the chain, flashing.
+    const pendantX = neckCenterX - 1;
+    const pendantY = neckTopY + 8;
+    for (const [offsetX, offsetY, pendantColor] of [[0, 0, "#bff4ff"], [-1, 1, "#7fdcff"], [0, 1, "#ffffff"], [1, 1, "#7fdcff"], [0, 2, "#4fb8e8"]]) setPixel(grid, pendantX + offsetX, pendantY + offsetY, pendantColor);
+    if (frameNumber % 8 < 2) for (const [offsetX, offsetY] of [[0, -2], [-2, 1], [2, 1]]) setPixel(grid, pendantX + offsetX, pendantY + offsetY, "#ffffff");
   }
   if (outfit.hasMessyHair) {
     // An all-nighter: three feathers sticking up every which way.
