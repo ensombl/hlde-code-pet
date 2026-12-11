@@ -131,7 +131,6 @@ setInterval(() => {
 }, 250);
 
 activate(hlde);
-<<<<<<< HEAD
 
 // The phone app's stand-in: a read-only API on the same saved settings, a floating widget and a page.
 const phoneWidgetsById = new Map();
@@ -157,9 +156,7 @@ activateOnPhone({
 });
 phoneWidgetsById.get("floating").render(byId("phone-floating"));
 byId("phone-page-close").onclick = () => (byId("phone-page").cleanup?.(), (byId("phone-page").hidden = true));
-=======
 if (sessionStorage.getItem(FEED_ON_LOAD_SESSION_KEY)) {
   sessionStorage.removeItem(FEED_ON_LOAD_SESSION_KEY);
   feed(70, "validator", "Clean run, just enough to level up.");
 }
->>>>>>> desktop-pet
