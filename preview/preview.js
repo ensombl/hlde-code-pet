@@ -2,6 +2,7 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
 import activate from "../src/index.js";
+import activateOnPhone from "../src/mobile.js";
 import { drawEvolution, drawPet } from "../src/pet-renderer.js";
 import { EVOLUTION_MILLISECONDS } from "../src/pet-shared.js";
 import { STAGES, hatchNewEgg, nextStageOf } from "../src/pet-life.js";
@@ -130,6 +131,31 @@ setInterval(() => {
 }, 250);
 
 activate(hlde);
+
+// The phone app's stand-in: a read-only API on the same saved settings, a floating widget and a page.
+const phoneWidgetsById = new Map();
+activateOnPhone({
+  mode: "sandboxed",
+  log: (...logParts) => console.log("[ducky phone]", ...logParts),
+  settings: { get: async (settingKey) => readSettings()[settingKey] },
+  codeHealth: { recent: async () => [] },
+  mobile: {
+    register: (widget) => phoneWidgetsById.set(widget.id, widget),
+    hapticImpact: async (impactStyle) => {
+      const phoneElement = byId("phone");
+      phoneElement.dataset.buzz = impactStyle;
+      setTimeout(() => delete phoneElement.dataset.buzz, 400);
+    },
+    openPage: async () => {
+      const phonePageElement = byId("phone-page");
+      phonePageElement.cleanup?.();
+      phonePageElement.cleanup = phoneWidgetsById.get("page").render(byId("phone-page-content"));
+      phonePageElement.hidden = false;
+    },
+  },
+});
+phoneWidgetsById.get("floating").render(byId("phone-floating"));
+byId("phone-page-close").onclick = () => (byId("phone-page").cleanup?.(), (byId("phone-page").hidden = true));
 if (sessionStorage.getItem(FEED_ON_LOAD_SESSION_KEY)) {
   sessionStorage.removeItem(FEED_ON_LOAD_SESSION_KEY);
   feed(70, "validator", "Clean run, just enough to level up.");

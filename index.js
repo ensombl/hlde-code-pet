@@ -935,6 +935,7 @@ function renderGraveyard(containerElement, tombstones) {
 
 // src/pet-shared.js
 var PET_STATE_SETTING_KEY = "petState";
+var GRAVEYARD_SETTING_KEY = "graveyard";
 var PET_CANVAS_PIXELS = 128;
 var EVOLUTION_MILLISECONDS = 4200;
 var ON_DEMAND_REVIEW_RUN_ID_PREFIX = "review-";
@@ -943,7 +944,6 @@ function isRealAgentRunVerdict(verdict) {
 }
 
 // src/index.js
-var GRAVEYARD_SETTING_KEY = "graveyard";
 var POSITION_SETTING_KEY = "position";
 var HIDDEN_SETTING_KEY = "isHidden";
 var EATEN_RUN_IDS_SETTING_KEY = "eatenRunIds";
