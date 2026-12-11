@@ -156,7 +156,7 @@ var DUCK_SHAPES_BY_STAGE_NAME = {
   fledgling: { bodyHalfWidth: 14, bodyHalfHeight: 8.5, headRadius: 10, beakLength: 6, eyeSize: 3, hasFluffTuft: true },
   teen: { bodyHalfWidth: 17, bodyHalfHeight: 10, headRadius: 11, beakLength: 7, eyeSize: 3, hasCurl: true },
   duck: { bodyHalfWidth: 20, bodyHalfHeight: 11.5, headRadius: 12, beakLength: 8, eyeSize: 4, hasCurl: true },
-  elder: { bodyHalfWidth: 20, bodyHalfHeight: 11.5, headRadius: 12, beakLength: 8, eyeSize: 4, hasGlasses: true, hasWhiteTuft: true }
+  elder: { bodyHalfWidth: 20, bodyHalfHeight: 11.5, headRadius: 12, beakLength: 8, eyeSize: 4, hasGraduationCap: true, hasWhiteBrow: true }
 };
 var DUCK_YELLOW = "#ffd43b";
 var DUCKLING_YELLOW = "#ffe680";
@@ -172,6 +172,9 @@ var MOUTH_COLOR = "#7a2230";
 var WATER_COLOR = "#5fb4ff";
 var SWEAT_COLOR = "#8fd0ff";
 var HEART_COLOR = "#ff5c7a";
+var CAP_COLOR = "#2b2840";
+var CAP_EDGE_COLOR = "#16141f";
+var TASSEL_COLOR = "#ffb020";
 var GHOST_OPACITY = 0.85;
 var SUBMERGED_TINT = 0.45;
 var BLINK_EVERY_FRAMES = 16;
@@ -280,13 +283,24 @@ function drawPet(canvas, petState, frameNumber, momentaryMoodOrNull = null) {
       for (let y = hemRow - 2; y <= hemRow + 1; y++) if (pixelAt(grid, x, y)) grid.colors[y][x] = null;
     }
   }
-  if (duckShape.hasFluffTuft || duckShape.hasCurl || duckShape.hasWhiteTuft) {
-    const tuftColor = duckShape.hasWhiteTuft ? "#f4f4fa" : bodyPalette.base;
+  if (duckShape.hasFluffTuft || duckShape.hasCurl) {
+    const tuftColor = bodyPalette.base;
     const tuftTopY = headCenterY - headRadius;
     const tuftPixels = duckShape.hasCurl ? [[0, 0], [0, -1], [1, -2], [2, -2], [3, -1], [2, 0]] : [[-2, 0], [-2, -1], [0, 0], [0, -1], [0, -2], [2, 0], [2, -1]];
     for (const [offsetX, offsetY] of tuftPixels) setPixel(grid, headCenterX - 1 + offsetX, tuftTopY + offsetY, tuftColor);
   }
   outlineGrid(grid, bodyPalette.outline);
+  if (duckShape.hasGraduationCap) {
+    const capCenterX = Math.round(headCenterX - 1);
+    const capTopY = Math.round(headCenterY - headRadius - 4);
+    for (let x = capCenterX - 9; x <= capCenterX + 9; x++) setPixel(grid, x, capTopY, x === capCenterX - 9 || x === capCenterX + 9 ? CAP_EDGE_COLOR : CAP_COLOR);
+    for (let x = capCenterX - 7; x <= capCenterX + 7; x++) setPixel(grid, x, capTopY - 1, CAP_EDGE_COLOR);
+    for (let y = capTopY + 1; y <= capTopY + 3; y++) for (let x = capCenterX - 5; x <= capCenterX + 5; x++) setPixel(grid, x, y, y === capTopY + 3 ? CAP_EDGE_COLOR : CAP_COLOR);
+    setPixel(grid, capCenterX, capTopY - 1, TASSEL_COLOR);
+    const tasselSwing = frameNumber % 8 < 4 ? 0 : 1;
+    for (let x = capCenterX + 1; x <= capCenterX + 7; x++) setPixel(grid, x, capTopY - 1, TASSEL_COLOR);
+    for (let y = capTopY; y <= capTopY + 5; y++) setPixel(grid, capCenterX + 8 + (y > capTopY + 2 ? tasselSwing : 0), y, TASSEL_COLOR);
+  }
   if (isBeakOpen) for (let x = Math.round(beakStartX); x < beakStartX + beakLength * 0.9; x++) for (let y = Math.round(beakY + 2); y <= beakY + 2.6; y++) setPixel(grid, x, y, MOUTH_COLOR);
   const isWingRaised = (mood === "happy" || mood === "eating") && frameNumber % 2 === 0;
   const wingCenterX = bodyCenterX - bodyHalfWidth * 0.12;
@@ -321,12 +335,7 @@ function drawPet(canvas, petState, frameNumber, momentaryMoodOrNull = null) {
       setPixel(grid, eyeX + eyeSize - 1, eyeY + eyeSize - 1, mixOf(EYE_COLOR, SPARKLE_COLOR, 0.5));
     }
   }
-  if (duckShape.hasGlasses) {
-    const lensRadius = eyeSize + 1;
-    for (let angle = 0; angle < Math.PI * 2; angle += 0.15) setPixel(grid, eyeX + eyeSize / 2 - 0.5 + Math.cos(angle) * lensRadius, eyeY + eyeSize / 2 + Math.sin(angle) * lensRadius, "#3a3550");
-    for (let x = Math.round(eyeX + eyeSize / 2 + lensRadius); x <= beakStartX; x++) setPixel(grid, x, eyeY + eyeSize / 2 - 1, "#3a3550");
-    for (let x = eyeX - 1; x <= eyeX + eyeSize; x++) setPixel(grid, x, eyeY - lensRadius - 1, "#f4f4fa");
-  }
+  if (duckShape.hasWhiteBrow && !isGhost) for (let x = eyeX - 1; x <= eyeX + eyeSize; x++) setPixel(grid, x, eyeY - 2 - (x === eyeX - 1 ? 0 : 1), "#f4f4fa");
   if (!isGhost && mood !== "sick") for (let offsetX = 0; offsetX < 3; offsetX++) for (let offsetY = 0; offsetY < 2; offsetY++) setPixel(grid, eyeX + offsetX + 1, eyeY + eyeSize + 3 + offsetY, mixOf(bodyColor, BLUSH_COLOR, mood === "happy" ? 0.75 : 0.5));
   if (mood === "sick") for (const [offsetX, offsetY] of [[0, 0], [0, 1], [-1, 2], [0, 2], [1, 2]]) setPixel(grid, headCenterX - headRadius * 0.55 + offsetX, headCenterY - headRadius * 0.6 + offsetY, SWEAT_COLOR);
   if (!isGhost) {
