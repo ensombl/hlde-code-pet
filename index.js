@@ -1115,7 +1115,13 @@ function activate(hlde) {
     if (isHidden) {
       mountedOverlayOrNull?.();
       mountedOverlayOrNull = null;
-    } else if (!mountedOverlayOrNull) mountedOverlayOrNull = hlde.slots.add("window.overlay", overlayContribution);
+    } else if (!mountedOverlayOrNull) {
+      try {
+        mountedOverlayOrNull = hlde.slots.add("window.overlay", overlayContribution);
+      } catch (error) {
+        hlde.log(`Ducky cannot float here: this HLDE has no window.overlay slot yet (${error.message ?? error}). Update HLDE to see it.`);
+      }
+    }
   };
   hlde.slots.add("statusBar.right", {
     id: "pet-heart",
@@ -1187,7 +1193,11 @@ function activate(hlde) {
       return petState ? JSON.stringify(statusSummaryOf(petState, Date.now()), null, 2) : "Ducky is not loaded.";
     }
   });
-  hlde.events.on("codeHealthVerdict", (verdict) => void queueMeal(() => eat(verdict, false)));
+  try {
+    hlde.events.on("codeHealthVerdict", (verdict) => void queueMeal(() => eat(verdict, false)));
+  } catch (error) {
+    hlde.log(`Ducky cannot eat here: this HLDE has no code-health verdicts yet (${error.message ?? error}). Update HLDE to feed it.`);
+  }
   void queueMeal(async () => {
     const [savedPetState, savedEatenRunIds, savedPosition, savedIsHidden, savedGraveyard] = await Promise.all([PET_STATE_SETTING_KEY, EATEN_RUN_IDS_SETTING_KEY, POSITION_SETTING_KEY, HIDDEN_SETTING_KEY, GRAVEYARD_SETTING_KEY].map((settingKey) => hlde.settings.get(settingKey)));
     if (isDisposed) return;
@@ -1198,7 +1208,7 @@ function activate(hlde) {
     savedPositionOrNull = savedPosition ?? null;
     isHidden = savedIsHidden === true;
     showOrHidePet();
-    const recentVerdicts = (await hlde.codeHealth.recent()).filter(isRealAgentRunVerdict).reverse();
+    const recentVerdicts = typeof hlde.codeHealth?.recent === "function" ? (await hlde.codeHealth.recent()).filter(isRealAgentRunVerdict).reverse() : [];
     if (isDisposed) return;
     if (isFirstLaunch) {
       eatenRunIds = recentVerdicts.map((verdict) => verdict.runId).reverse().slice(0, MAXIMUM_EATEN_RUN_IDS);
