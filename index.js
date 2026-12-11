@@ -435,7 +435,7 @@ function drawPet(canvas, petState, frameNumber, momentaryMoodOrNull = null) {
     drawBackdrop(backdropGrid, duckShape.backdrop, frameNumber);
     paintGrid(drawingContext, backdropGrid, pixelSize, 1);
   }
-  if (outfit?.hasAura && !isGhost) drawAura(drawingContext, grid, frameNumber, pixelSize);
+  if (duckShape.outfit?.hasAura) drawAura(drawingContext, grid, frameNumber, pixelSize);
   paintGrid(drawingContext, grid, pixelSize, isGhost ? ghostOpacity : 1);
   if (isGhost) {
     for (let wispIndex = 0; wispIndex < 3; wispIndex++) {
@@ -494,17 +494,17 @@ function drawNeckwear(grid, { neckwear }, { neckCenterX, neckTopY, bodyCenterY, 
     for (let y = neckTopY + 2; y <= bodyCenterY + 3; y++) for (let x = neckCenterX - (y > neckTopY + 4 ? 1 : 0); x <= neckCenterX; x++) setPixel(grid, x, y, (x + y) % 3 === 0 ? "#a8324a" : SILK_TIE_BURGUNDY);
     for (let x = neckCenterX - 2; x <= neckCenterX + 1; x++) setPixel(grid, x, neckTopY + 6, GOLD);
   } else if (neckwear === "popped-collar") {
-    for (let y = neckTopY - 4; y <= neckTopY + 1; y++) {
-      const flare = Math.round((neckTopY + 1 - y) * 0.5);
-      for (const [fromX, toX] of [[neckCenterX - 8 - flare, neckCenterX - 4], [neckCenterX + 2, neckCenterX + 5 + flare]]) for (let x = fromX; x <= toX; x++) setPixel(grid, x, y, y === neckTopY - 4 || x === fromX ? "#3a3c48" : "#24262f");
+    for (let row = 0; row <= 3; row++) {
+      for (let x = neckCenterX - 8 + row; x <= neckCenterX - 3; x++) setPixel(grid, x, neckTopY + row, row === 0 ? "#3a3c48" : x === neckCenterX - 8 + row ? "#101018" : "#2a2c36");
+      for (let x = neckCenterX + 1; x <= neckCenterX + 5 - row; x++) setPixel(grid, x, neckTopY + row, row === 0 ? "#3a3c48" : x === neckCenterX + 5 - row ? "#101018" : "#2a2c36");
     }
-    for (let y = neckTopY + 1; y <= neckTopY + 6; y++) setPixel(grid, neckCenterX - 1, y, "#3a3c48");
+    for (let y = neckTopY; y <= neckTopY + 6; y++) setPixel(grid, neckCenterX - 1, y, "#101018");
     for (const buttonY of [neckTopY + 3, neckTopY + 5]) setPixel(grid, neckCenterX, buttonY, "#c9ccd6");
   }
 }
 function drawAura(drawingContext, grid, frameNumber, pixelSize) {
   const pulse = 0.5 + 0.5 * Math.sin(frameNumber / 2);
-  const auraReach = 5;
+  const auraReach = 4;
   for (let y = 0; y < WATERLINE_ROW; y++) for (let x = 0; x < SPRITE_SIZE; x++) {
     if (pixelAt(grid, x, y)) continue;
     let nearestDistance = Infinity;
@@ -512,7 +512,7 @@ function drawAura(drawingContext, grid, frameNumber, pixelSize) {
     if (nearestDistance > auraReach) continue;
     const flameFlicker = (x * 7 + Math.floor((y + frameNumber * 2) / 2) * 3) % 9 / 9;
     if (nearestDistance > 2.5 && flameFlicker < 0.45) continue;
-    const strength = (1 - nearestDistance / (auraReach + 0.5)) * (0.6 + 0.4 * pulse);
+    const strength = (1 - nearestDistance / (auraReach + 0.5)) * (0.45 + 0.35 * pulse);
     drawingContext.fillStyle = nearestDistance < 1.6 ? `rgba(255, 246, 180, ${Math.min(1, strength * 1.2)})` : nearestDistance < 3 ? `rgba(255, 205, 60, ${strength})` : `rgba(255, 150, 30, ${strength * 0.8})`;
     drawingContext.fillRect(x * pixelSize, y * pixelSize, pixelSize, pixelSize);
   }
@@ -596,23 +596,23 @@ function drawBackdrop(grid, backdrop, frameNumber) {
       buildingLeftX += buildingWidth;
     }
   } else if (backdrop === "lambo") {
-    const carLeftX = 1;
-    const carBottomY = 22;
-    const carProfile = [[0, 3], [2, 4], [5, 5], [8, 7], [11, 8], [14, 8], [17, 7], [20, 6], [23, 5], [26, 4], [28, 3]];
-    for (let x = 0; x <= 28; x++) {
+    const carLeftX = 0;
+    const carBottomY = 27;
+    const carProfile = [[0, 4], [3, 5], [7, 7], [11, 10], [15, 11], [19, 11], [23, 10], [27, 8], [31, 7], [35, 5], [38, 4]];
+    for (let x = 0; x <= 38; x++) {
       const nextIndex = carProfile.findIndex(([profileX]) => profileX >= x);
       const [rightX, rightHeight] = carProfile[nextIndex];
       const [leftX, leftHeight] = carProfile[Math.max(0, nextIndex - 1)];
       const roofHeight = rightX === leftX ? rightHeight : Math.round(leftHeight + (x - leftX) / (rightX - leftX) * (rightHeight - leftHeight));
       for (let y = carBottomY - roofHeight; y <= carBottomY; y++) {
-        const isWindow = y < carBottomY - 4 && x > 9 && x < 21 && y > carBottomY - roofHeight;
+        const isWindow = y < carBottomY - 6 && x > 12 && x < 28 && y > carBottomY - roofHeight;
         const isGleam = (x + y * 2 + frameNumber * 2) % 26 < 2;
         setPixel(grid, carLeftX + x, y, isWindow ? "#1a2030" : isGleam ? "#e4c8ff" : y === carBottomY - roofHeight ? "#b07cff" : y > carBottomY - 2 ? "#4a1f8c" : LAMBO_PURPLE);
       }
     }
-    for (const wheelX of [carLeftX + 6, carLeftX + 22]) for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) if (Math.hypot(x, y) <= 2.4) setPixel(grid, wheelX + x, carBottomY + y, Math.hypot(x, y) < 1 ? "#c9ccd6" : "#101018");
-    setPixel(grid, carLeftX + 28, carBottomY - 2, "#fff3b0");
-    setPixel(grid, carLeftX + 1, carBottomY - 2, "#ff4a4a");
+    for (const wheelX of [carLeftX + 8, carLeftX + 30]) for (let y = -3; y <= 3; y++) for (let x = -3; x <= 3; x++) if (Math.hypot(x, y) <= 3.3) setPixel(grid, wheelX + x, carBottomY + y, Math.hypot(x, y) < 1.4 ? "#c9ccd6" : "#101018");
+    for (let y = carBottomY - 3; y <= carBottomY - 2; y++) setPixel(grid, carLeftX + 38, y, "#fff3b0");
+    for (let y = carBottomY - 3; y <= carBottomY - 2; y++) setPixel(grid, carLeftX, y, "#ff4a4a");
     for (let sparkleIndex = 0; sparkleIndex < 5; sparkleIndex++) {
       const sparklePhase = (frameNumber + sparkleIndex * 3) % 10;
       if (sparklePhase < 3) setPixel(grid, [36, 46, 58, 8, 22][sparkleIndex], [6, 3, 10, 30, 4][sparkleIndex] - sparklePhase, sparkleIndex % 2 ? GOLD : "#9be89b");
@@ -672,13 +672,17 @@ function drawCareerProps(grid, outfit, { headCenterX, headCenterY, headRadius, b
     for (let step = 0; step < 7; step++) setPixel(grid, markerX - step, markerY - Math.round(step * 0.6), step < 2 ? SHIRT_WHITE : step === 6 ? "#1d4fbf" : "#3d6fd6");
   }
   if (outfit.hasPompadour) {
-    for (let x = headCenterX - 9; x <= headCenterX + 6; x++) {
-      const frontness = (x - (headCenterX - 9)) / 15;
-      const hairHeight = Math.round(2 + frontness * 4);
-      const hairBottomY = Math.round(headTopY + 3 + (1 - frontness) * 2);
-      for (let y = hairBottomY - hairHeight; y <= hairBottomY; y++) setPixel(grid, x, y, y === hairBottomY - hairHeight ? POMADE_SHINE : (x + y) % 4 === 0 ? "#2a1c12" : POMADE_BROWN);
+    const hairlineY = headCenterY - headRadius * 0.3;
+    const hairFrontX = headCenterX + headRadius * 0.35;
+    for (let y = Math.floor(headTopY - 1); y <= hairlineY + 3; y++) for (let x = Math.floor(headCenterX - headRadius - 1); x <= hairFrontX; x++) {
+      const isOnHead = Math.hypot(x + 0.5 - headCenterX, y + 0.5 - headCenterY) <= headRadius + 0.8;
+      const isAboveHairline = y <= hairlineY - (x - headCenterX) * 0.25;
+      if (!isOnHead || !isAboveHairline) continue;
+      const isCombLine = (x + Math.round(y * 1.6)) % 4 === 0;
+      setPixel(grid, x, y, isCombLine ? "#2a1c12" : y <= headTopY + 1 ? POMADE_SHINE : POMADE_BROWN);
     }
-    for (let step = 0; step < 6; step++) setPixel(grid, headCenterX - 6 + step * 2, Math.round(headTopY + 1 - step * 0.5) + (frameNumber % 6 === step ? 0 : 1), "#c89a66");
+    const shineX = Math.round(headCenterX - 4 + frameNumber % 8);
+    if (shineX < hairFrontX - 1) for (let step = 0; step < 3; step++) setPixel(grid, shineX - step, Math.round(headTopY + 1 + step * 0.5), "#c89a66");
   }
   if (outfit.hasGoldChain) {
     for (let step = 0; step <= 16; step++) {
