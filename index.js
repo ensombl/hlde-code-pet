@@ -774,7 +774,7 @@ function activate(hlde) {
     if (meal.tombstoneOrNull) {
       graveyard = [meal.tombstoneOrNull, ...graveyard];
       void saveSetting(GRAVEYARD_SETTING_KEY, graveyard);
-      petState = hatchNewEgg(Date.now(), [meal.tombstoneOrNull.petName]);
+      petState = hatchNewEgg(mealAtMilliseconds, [meal.tombstoneOrNull.petName]);
     }
     savePet();
     if (!isCatchingUp) {
@@ -906,7 +906,11 @@ function activate(hlde) {
     name: "status",
     description: "How the developer's Ducky is doing. It eats HLDE's code-health verdict on each finished agent run: clean, small changes make it grow; duplication, scope creep, reinvented features and changes that fail the validator make it sick, then a ghost. Returns its stage, mood, health, happiness, XP and latest meals with what made it sick.",
     inputSchema: { type: "object", properties: {} },
-    run: async () => JSON.stringify(statusSummaryOf(petState, Date.now()), null, 2)
+    // Waits for the saved pet to load, so an early call never sees an empty state.
+    run: async () => {
+      await mealQueue;
+      return petState ? JSON.stringify(statusSummaryOf(petState, Date.now()), null, 2) : "Ducky is not loaded.";
+    }
   });
   hlde.events.on("codeHealthVerdict", (verdict) => void queueMeal(() => eat(verdict, false)));
   void queueMeal(async () => {
