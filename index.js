@@ -156,11 +156,12 @@ var SPRITE_SIZE = 64;
 var WATERLINE_ROW = 50;
 var DUCK_SHAPES_BY_STAGE_NAME = {
   duckling: { bodyHalfWidth: 11, bodyHalfHeight: 7, headRadius: 9.5, beakLength: 5, eyeSize: 3, hasFluffTuft: true },
-  fledgling: { bodyHalfWidth: 14, bodyHalfHeight: 8.5, headRadius: 10, beakLength: 6, eyeSize: 3, hasFluffTuft: true },
-  teen: { bodyHalfWidth: 17, bodyHalfHeight: 10, headRadius: 11, beakLength: 7, eyeSize: 3, hasCurl: true },
-  duck: { bodyHalfWidth: 20, bodyHalfHeight: 11.5, headRadius: 12, beakLength: 8, eyeSize: 4, hasCurl: true },
-  elder: { bodyHalfWidth: 20, bodyHalfHeight: 11.5, headRadius: 12, beakLength: 8, eyeSize: 4, hasGraduationCap: true, hasWhiteBrow: true },
-  "senior-consultant": { bodyHalfWidth: 20, bodyHalfHeight: 11.5, headRadius: 12, beakLength: 8, eyeSize: 4, hasSuit: true, hasSlickedHair: true }
+  fledgling: { bodyHalfWidth: 14, bodyHalfHeight: 9, headRadius: 9.5, beakLength: 6, eyeSize: 3, neckLength: 2, hasFluffTuft: true },
+  // Growing up: a longer neck, a taller body, and a head and eyes smaller next to it.
+  teen: { bodyHalfWidth: 17, bodyHalfHeight: 11, headRadius: 10, beakLength: 8, eyeSize: 3, neckLength: 5, hasCurl: true },
+  duck: { bodyHalfWidth: 20, bodyHalfHeight: 13, headRadius: 10, beakLength: 9, eyeSize: 3, neckLength: 8, hasCurl: true },
+  elder: { bodyHalfWidth: 20, bodyHalfHeight: 13, headRadius: 10, beakLength: 9, eyeSize: 3, neckLength: 7, hasGraduationCap: true, hasWhiteBrow: true },
+  "senior-consultant": { bodyHalfWidth: 20, bodyHalfHeight: 13, headRadius: 10, beakLength: 9, eyeSize: 3, neckLength: 8, hasSuit: true, hasSlickedHair: true }
 };
 var DUCK_YELLOW = "#ffd43b";
 var DUCKLING_YELLOW = "#ffe680";
@@ -280,11 +281,17 @@ function drawPet(canvas, petState, frameNumber, momentaryMoodOrNull = null) {
   const bodyCenterY = WATERLINE_ROW - bodyHalfHeight * 0.65 + bobOffset;
   const headDroop = mood === "sick" || mood === "sleeping" ? 2 : 0;
   const headCenterX = bodyCenterX + bodyHalfWidth * 0.38;
-  const headCenterY = bodyCenterY - bodyHalfHeight - headRadius * 0.42 + headDroop;
+  const neckLength = duckShape.neckLength ?? 0;
+  const headCenterY = bodyCenterY - bodyHalfHeight - headRadius * 0.42 - neckLength + headDroop;
   const suitPalette = duckShape.hasSuit && !isGhost ? { ...paletteOf(SUIT_NAVY), highlight: mixOf(SUIT_NAVY, "#ffffff", 0.18) } : bodyPalette;
   const tailBaseX = bodyCenterX - bodyHalfWidth * 0.78;
   fillTriangle(grid, [tailBaseX, bodyCenterY - bodyHalfHeight * 0.05], [bodyCenterX - bodyHalfWidth * 1.12, bodyCenterY - bodyHalfHeight * 1.05], [tailBaseX + bodyHalfWidth * 0.3, bodyCenterY - bodyHalfHeight * 0.55], suitPalette.shade);
   fillShadedEllipse(grid, bodyCenterX, bodyCenterY, bodyHalfWidth, bodyHalfHeight, suitPalette);
+  if (neckLength) {
+    const neckTopY = headCenterY + headRadius * 0.4;
+    const neckBottomY = bodyCenterY - bodyHalfHeight + 3;
+    fillShadedEllipse(grid, headCenterX - 1.5, (neckTopY + neckBottomY) / 2, headRadius * 0.6, (neckBottomY - neckTopY) / 2 + 2, bodyPalette);
+  }
   fillShadedEllipse(grid, headCenterX, headCenterY, headRadius, headRadius, bodyPalette);
   const isBeakOpen = mood === "eating" ? frameNumber % 2 === 0 : mood === "happy" || isGhost;
   const beakStartX = headCenterX + headRadius * 0.62;
@@ -344,7 +351,7 @@ function drawPet(canvas, petState, frameNumber, momentaryMoodOrNull = null) {
       setPixel(grid, x, y, distance > 0.62 && normalizedY > -0.2 ? suitPalette.deepShade : normalizedY < -0.45 ? suitPalette.highlight : suitPalette.shade);
     }
   if (duckShape.hasSuit) {
-    const shirtTopY = Math.round(headCenterY + headRadius - 2);
+    const shirtTopY = Math.round(bodyCenterY - bodyHalfHeight + 1);
     const shirtCenterX = Math.round(headCenterX + headRadius * 0.15);
     fillTriangle(grid, [shirtCenterX - 5, shirtTopY], [shirtCenterX + 4, shirtTopY], [shirtCenterX - 1, bodyCenterY + 5], isGhost ? bodyPalette.highlight : SHIRT_WHITE);
     const tieColor = isGhost ? bodyPalette.shade : TIE_RED;
@@ -404,7 +411,7 @@ function drawPet(canvas, petState, frameNumber, momentaryMoodOrNull = null) {
   }
   if (isGhost) {
     const haloCenterX = headCenterX - 1;
-    const haloCenterY = headCenterY - headRadius - (duckShape.hasGraduationCap ? 9 : 5) + Math.round(Math.sin(frameNumber / 2));
+    const haloCenterY = Math.max(2, headCenterY - headRadius - (duckShape.hasGraduationCap ? 8 : 4) + Math.round(Math.sin(frameNumber / 2)));
     for (let angle = 0; angle < Math.PI * 2; angle += 0.12) setPixel(grid, haloCenterX + Math.cos(angle) * 7, haloCenterY + Math.sin(angle) * 1.6, Math.sin(angle) < -0.3 ? HALO_SHINE_COLOR : HALO_COLOR);
   }
   const ghostOpacity = GHOST_MINIMUM_OPACITY + (GHOST_MAXIMUM_OPACITY - GHOST_MINIMUM_OPACITY) * (0.5 + 0.5 * Math.sin(frameNumber / 2.5));
