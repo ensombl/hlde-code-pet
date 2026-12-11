@@ -194,7 +194,14 @@ export default function activate(hlde) {
     if (isHidden) {
       mountedOverlayOrNull?.();
       mountedOverlayOrNull = null;
-    } else if (!mountedOverlayOrNull) mountedOverlayOrNull = hlde.slots.add("window.overlay", overlayContribution);
+    } else if (!mountedOverlayOrNull) {
+      // An HLDE without the floating overlay still gets the status-bar heart and the panes.
+      try {
+        mountedOverlayOrNull = hlde.slots.add("window.overlay", overlayContribution);
+      } catch (error) {
+        hlde.log(`Ducky cannot float here: this HLDE has no window.overlay slot yet (${error.message ?? error}). Update HLDE to see it.`);
+      }
+    }
   };
 
   hlde.slots.add("statusBar.right", {
@@ -275,7 +282,12 @@ export default function activate(hlde) {
     },
   });
 
-  hlde.events.on("codeHealthVerdict", (verdict) => void queueMeal(() => eat(verdict, false)));
+  // Without HLDE's code health there is nothing to eat, but the duck still starts.
+  try {
+    hlde.events.on("codeHealthVerdict", (verdict) => void queueMeal(() => eat(verdict, false)));
+  } catch (error) {
+    hlde.log(`Ducky cannot eat here: this HLDE has no code-health verdicts yet (${error.message ?? error}). Update HLDE to feed it.`);
+  }
 
   void queueMeal(async () => {
     const [savedPetState, savedEatenRunIds, savedPosition, savedIsHidden, savedGraveyard] = await Promise.all([PET_STATE_SETTING_KEY, EATEN_RUN_IDS_SETTING_KEY, POSITION_SETTING_KEY, HIDDEN_SETTING_KEY, GRAVEYARD_SETTING_KEY].map((settingKey) => hlde.settings.get(settingKey)));
@@ -289,7 +301,7 @@ export default function activate(hlde) {
     isHidden = savedIsHidden === true;
     showOrHidePet();
     // Runs judged while HLDE or the plugin was off are eaten now, oldest first; on first launch they are only remembered.
-    const recentVerdicts = (await hlde.codeHealth.recent()).filter(isRealAgentRunVerdict).reverse();
+    const recentVerdicts = typeof hlde.codeHealth?.recent === "function" ? (await hlde.codeHealth.recent()).filter(isRealAgentRunVerdict).reverse() : [];
     if (isDisposed) return;
     if (isFirstLaunch) {
       eatenRunIds = recentVerdicts.map((verdict) => verdict.runId).reverse().slice(0, MAXIMUM_EATEN_RUN_IDS);
