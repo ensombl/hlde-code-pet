@@ -1,6 +1,6 @@
 // Ducky on the desktop: it owns the simulation, eats every judged agent run, and floats over HLDE.
 import { drawEvolution, drawPet } from "./pet-renderer.js";
-import { eatVerdict, hatchNewEgg, moodOf, stageOf, statusSummaryOf, MAXIMUM_HAPPINESS } from "./pet-life.js";
+import { eatVerdict, hatchNewEgg, moodOf, stageOf, startOver, statusSummaryOf, MAXIMUM_HAPPINESS } from "./pet-life.js";
 import { renderGraveyard, renderPetStats } from "./pet-stats.js";
 import { EVOLUTION_MILLISECONDS, GRAVEYARD_SETTING_KEY, PET_CANVAS_PIXELS, PET_STATE_SETTING_KEY, isRealAgentRunVerdict } from "./pet-shared.js";
 
@@ -86,17 +86,12 @@ export default function activate(hlde) {
     if (!isRealAgentRunVerdict(verdict) || eatenRunIds.includes(verdict.runId)) return;
     eatenRunIds = [verdict.runId, ...eatenRunIds].slice(0, MAXIMUM_EATEN_RUN_IDS);
     void saveSetting(EATEN_RUN_IDS_SETTING_KEY, eatenRunIds);
-    // A meal caught up on later still counts on the day the run was judged, so ghost days are not lost.
+    // A meal caught up on later still counts at the time the run was judged.
     const mealAtMilliseconds = isCatchingUp && Number.isFinite(verdict.judgedAtMilliseconds) ? verdict.judgedAtMilliseconds : Date.now();
     const petStateBeforeMeal = petState;
     const meal = eatVerdict(petState, verdict, mealAtMilliseconds);
     petState = meal.petState;
-    const hasGrown = stageOf(petState).stageName !== stageOf(petStateBeforeMeal).stageName && !meal.tombstoneOrNull;
-    if (meal.tombstoneOrNull) {
-      graveyard = [meal.tombstoneOrNull, ...graveyard];
-      void saveSetting(GRAVEYARD_SETTING_KEY, graveyard);
-      petState = hatchNewEgg(mealAtMilliseconds, [meal.tombstoneOrNull.petName]);
-    }
+    const hasGrown = stageOf(petState).stageName !== stageOf(petStateBeforeMeal).stageName;
     savePet();
     if (isCatchingUp) return;
     if (hasGrown) evolve(petStateBeforeMeal, meal.speech);
@@ -234,12 +229,22 @@ export default function activate(hlde) {
         return () => repaintListeners.delete(renderPane);
       },
     });
+  // A dead pet stays dead until the developer buries it and starts over with a new egg.
+  const startOverWithNewEgg = () => {
+    const burial = petState && startOver(petState, Date.now());
+    if (!burial) return say(`${petState?.petName ?? "Ducky"} is still alive.`);
+    graveyard = [burial.tombstone, ...graveyard];
+    void saveSetting(GRAVEYARD_SETTING_KEY, graveyard);
+    petState = burial.newPetState;
+    savePet();
+    say(`${burial.tombstone.petName} rests in the graveyard. A new egg appeared.`);
+  };
   const renamePet = (newPetName) => {
     petState = { ...petState, petName: newPetName };
     savePet();
     say(`I'm ${petState.petName} now.`);
   };
-  registerLivePane("pet", "Pet", (containerElement) => petState && renderPetStats(containerElement, petState, Date.now(), renamePet));
+  registerLivePane("pet", "Pet", (containerElement) => petState && renderPetStats(containerElement, petState, Date.now(), renamePet, () => void queueMeal(startOverWithNewEgg)));
   registerLivePane("graveyard", "Graveyard", (containerElement) => renderGraveyard(containerElement, graveyard));
 
   hlde.commands.register({ id: "show-stats", title: "Ducky: Show Stats", run: () => hlde.panes.open("pet") });
@@ -254,12 +259,13 @@ export default function activate(hlde) {
     },
   });
   // The webview never shows window.prompt, so the name is edited in the Pet pane.
+  hlde.commands.register({ id: "start-over", title: "Ducky: Start Over", run: () => void queueMeal(startOverWithNewEgg) });
   hlde.commands.register({ id: "rename", title: "Ducky: Rename", run: () => hlde.panes.open("pet") });
 
   hlde.agentTools.register({
     name: "status",
     description:
-      "How the developer's Ducky is doing. It eats HLDE's code-health verdict on each finished agent run: clean, small changes make it grow; duplication, scope creep, reinvented features and changes that fail the validator make it sick, then a ghost. Returns its stage, mood, health, happiness, XP and latest meals with what made it sick.",
+      "How the developer's Ducky is doing. It eats HLDE's code-health verdict on each finished agent run: clean, small changes make it grow; duplication, scope creep, reinvented features and changes that fail the validator make it sick, then kill it for good (only the developer can start over with a new egg). Returns its stage, mood, health, happiness, XP and latest meals with what made it sick.",
     inputSchema: { type: "object", properties: {} },
     // Waits for the saved pet to load, so an early call never sees an empty state.
     run: async () => {

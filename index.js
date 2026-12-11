@@ -15,8 +15,6 @@ var MAXIMUM_HAPPINESS = 100;
 var SICK_HEALTH = 35;
 var GOOD_MEAL_SCORE = 20;
 var SLOP_MEAL_SCORE = -20;
-var GOOD_MEALS_TO_REVIVE = 3;
-var GHOST_CODING_DAYS_TO_DIE = 3;
 var REINVENTION_HEALTH_LOSS_MULTIPLIER = 1.5;
 var MAXIMUM_REMEMBERED_MEALS = 30;
 var PET_NAMES = ["Quackers", "Puddles", "Waddles", "Nugget", "Bubbles", "Sunny", "Pickles", "Dumpling", "Mango", "Noodle", "Pip", "Biscuit"];
@@ -37,7 +35,6 @@ var PROMOTION_SPEECHES_BY_STAGE_NAME = {
   "consultant-of-consultants": (petName) => `${petName} is the Consultant of Consultants. Solid gold now. The consultants orbit it.`
 };
 var clamp = (value, minimum, maximum) => Math.min(maximum, Math.max(minimum, value));
-var dayOf = (milliseconds) => new Date(milliseconds).toISOString().slice(0, 10);
 function hatchNewEgg(nowMilliseconds, takenNames = []) {
   const freeNames = PET_NAMES.filter((petName) => !takenNames.includes(petName));
   const namePool = freeNames.length ? freeNames : PET_NAMES;
@@ -50,7 +47,6 @@ function hatchNewEgg(nowMilliseconds, takenNames = []) {
     goodMealStreak: 0,
     hasHatched: false,
     isGhost: false,
-    ghostCodingDays: [],
     lastCauseOfSlop: null,
     lastFedAtMilliseconds: null,
     meals: []
@@ -79,23 +75,22 @@ function worstJudgeOf(verdict) {
   return { judgeName, firstReason: judgeResult?.reasons?.[0] ?? null };
 }
 function eatVerdict(petState, verdict, nowMilliseconds) {
+  if (petState.isGhost) return { petState, speech: `${petState.petName} is dead. Start over to hatch a new egg.` };
   const score = verdict.score;
-  const pet = { ...petState, meals: [...petState.meals], ghostCodingDays: [...petState.ghostCodingDays], lastFedAtMilliseconds: nowMilliseconds };
+  const pet = { ...petState, meals: [...petState.meals], lastFedAtMilliseconds: nowMilliseconds };
   const mealKind = score >= GOOD_MEAL_SCORE ? "good" : score >= SLOP_MEAL_SCORE ? "meh" : "slop";
   const { judgeName, firstReason } = worstJudgeOf(verdict);
   const slopCause = SLOP_CAUSES_BY_JUDGE_NAME[judgeName] ?? UNKNOWN_SLOP_CAUSE;
   const meal = { runId: verdict.runId, score, mealKind, cause: mealKind === "slop" ? slopCause : null, atMilliseconds: nowMilliseconds };
-  if (!pet.hasHatched && score < 0) return { petState: { ...pet, meals: [meal, ...pet.meals].slice(0, MAXIMUM_REMEMBERED_MEALS) }, speech: "The egg wobbles. Slop will not hatch it.", tombstoneOrNull: null };
+  if (!pet.hasHatched && score < 0) return { petState: { ...pet, meals: [meal, ...pet.meals].slice(0, MAXIMUM_REMEMBERED_MEALS) }, speech: "The egg wobbles. Slop will not hatch it." };
   let speech;
   if (!pet.hasHatched) {
     pet.hasHatched = true;
     speech = `${pet.petName} hatched! Feed it clean code.`;
   }
   if (mealKind === "good") {
-    if (!pet.isGhost) {
-      pet.experience += Math.round(score / 5);
-      pet.health = clamp(pet.health + Math.round(score / 10), 0, MAXIMUM_HEALTH);
-    }
+    pet.experience += Math.round(score / 5);
+    pet.health = clamp(pet.health + Math.round(score / 10), 0, MAXIMUM_HEALTH);
     pet.happiness = clamp(pet.happiness + 10, 0, MAXIMUM_HAPPINESS);
     pet.goodMealStreak += 1;
     const grownStage = stageOf(pet);
@@ -113,27 +108,17 @@ function eatVerdict(petState, verdict, nowMilliseconds) {
     pet.lastCauseOfSlop = slopCause;
     speech ??= `Bleh, ${slopCause}. ${firstReason ?? ""}`.trim();
   }
-  let tombstoneOrNull = null;
-  if (pet.isGhost) {
-    if (pet.goodMealStreak >= GOOD_MEALS_TO_REVIVE) {
-      pet.isGhost = false;
-      pet.health = SICK_HEALTH;
-      pet.ghostCodingDays = [];
-      speech = `${pet.petName} came back to life!`;
-    } else {
-      if (!pet.ghostCodingDays.includes(dayOf(nowMilliseconds))) pet.ghostCodingDays.push(dayOf(nowMilliseconds));
-      if (pet.ghostCodingDays.length >= GHOST_CODING_DAYS_TO_DIE) tombstoneOrNull = tombstoneOf(pet, nowMilliseconds);
-      else speech = `${speech} (${GOOD_MEALS_TO_REVIVE - pet.goodMealStreak} clean meals to come back)`;
-    }
-  } else if (pet.health === 0) {
+  if (pet.health === 0) {
     pet.isGhost = true;
     pet.goodMealStreak = 0;
-    pet.ghostCodingDays = [dayOf(nowMilliseconds)];
-    speech = `${pet.petName} became a ghost: ${slopCause}. ${GOOD_MEALS_TO_REVIVE} clean meals in a row bring it back.`;
+    speech = `${pet.petName} died: ${slopCause}. It cannot come back; start over for a new egg.`;
   }
   pet.meals = [meal, ...pet.meals].slice(0, MAXIMUM_REMEMBERED_MEALS);
-  if (tombstoneOrNull) speech = `${pet.petName} passed on: ${tombstoneOrNull.causeOfDeath}. A new egg appeared.`;
-  return { petState: pet, speech, tombstoneOrNull };
+  return { petState: pet, speech };
+}
+function startOver(petState, nowMilliseconds) {
+  if (!petState.isGhost) return null;
+  return { tombstone: tombstoneOf(petState, nowMilliseconds), newPetState: hatchNewEgg(nowMilliseconds, [petState.petName]) };
 }
 function tombstoneOf(petState, nowMilliseconds) {
   return {
@@ -157,7 +142,7 @@ function statusSummaryOf(petState, nowMilliseconds) {
     experience_to_next_stage: nextStage ? nextStage.minimumExperience - petState.experience : null,
     clean_meal_streak: petState.goodMealStreak,
     age_in_days: ageInDaysOf(petState, nowMilliseconds),
-    is_ghost: petState.isGhost,
+    is_dead: petState.isGhost,
     last_meals: petState.meals.slice(0, 5).map((meal) => ({ score: meal.score, kind: meal.mealKind, cause: meal.cause }))
   };
 }
@@ -832,6 +817,7 @@ var STATS_CSS = `
 .ducky-stats h2{margin:0;font-size:18px}
 .ducky-name-field{font:inherit;color:inherit;background:transparent;border:0;border-bottom:1px dashed var(--color-line-strong,#3a3a42);padding:0;width:12em}
 .ducky-name-field:focus{outline:none;border-bottom-color:var(--color-focus-blue,#6a9cf0)}
+.ducky-start-over{font:inherit;color:inherit;background:var(--color-surface-raised,#1a1a20);border:1px solid var(--color-line-strong,#3a3a42);border-radius:6px;padding:6px 10px;margin-top:10px;cursor:pointer}
 .ducky-stats-subtitle{color:var(--color-ink-muted,#8a8a96)}
 .ducky-meter{display:grid;grid-template-columns:90px 1fr 48px;align-items:center;gap:8px}
 .ducky-meter-track{height:8px;border-radius:4px;background:var(--color-field,#1a1a20);overflow:hidden}
@@ -841,7 +827,7 @@ var STATS_CSS = `
 .ducky-meal-score{width:40px;text-align:right;font-variant-numeric:tabular-nums}
 .ducky-stats h3{margin:0;font-size:13px;color:var(--color-ink-muted,#8a8a96);font-weight:500}
 `;
-var MOOD_TEXTS = { happy: "Happy", calm: "Calm", sick: "Sick", ghost: "A ghost" };
+var MOOD_TEXTS = { happy: "Happy", calm: "Calm", sick: "Sick", ghost: "Dead" };
 var MEAL_TEXTS = { good: "Clean meal", meh: "Meh", slop: "Slop" };
 var SPARKLINE_WIDTH = 480;
 var SPARKLINE_HEIGHT = 48;
@@ -883,7 +869,7 @@ function scoreSparkline(meals) {
   }
   return sparkline;
 }
-function renderPetStats(containerElement, petState, nowMilliseconds, onRenameOrNull = null) {
+function renderPetStats(containerElement, petState, nowMilliseconds, onRenameOrNull = null, onStartOverOrNull = null) {
   containerElement.replaceChildren();
   const style = element("style", "", STATS_CSS);
   const stats = element("div", "ducky-stats");
@@ -913,8 +899,13 @@ function renderPetStats(containerElement, petState, nowMilliseconds, onRenameOrN
     header,
     meter("Health", petState.health, MAXIMUM_HEALTH, "--color-go-green"),
     meter("Happiness", petState.happiness, MAXIMUM_HAPPINESS, "--color-here-amber"),
-    element("div", "ducky-stats-subtitle", `${petState.experience} XP \xB7 ${petState.goodMealStreak} clean meals in a row${petState.isGhost ? ` \xB7 ${3 - petState.goodMealStreak} more to come back` : ""}`)
+    element("div", "ducky-stats-subtitle", petState.isGhost ? `Died at ${petState.experience} XP. It cannot come back.` : `${petState.experience} XP \xB7 ${petState.goodMealStreak} clean meals in a row`)
   );
+  if (petState.isGhost && onStartOverOrNull) {
+    const startOverButton = element("button", "ducky-start-over", "Start over with a new egg");
+    startOverButton.addEventListener("click", onStartOverOrNull);
+    stats.append(startOverButton);
+  }
   if (petState.meals.length) {
     const meals = element("ul", "ducky-meals");
     for (const meal of petState.meals.slice(0, 10)) {
@@ -1030,12 +1021,7 @@ function activate(hlde) {
     const petStateBeforeMeal = petState;
     const meal = eatVerdict(petState, verdict, mealAtMilliseconds);
     petState = meal.petState;
-    const hasGrown = stageOf(petState).stageName !== stageOf(petStateBeforeMeal).stageName && !meal.tombstoneOrNull;
-    if (meal.tombstoneOrNull) {
-      graveyard = [meal.tombstoneOrNull, ...graveyard];
-      void saveSetting(GRAVEYARD_SETTING_KEY, graveyard);
-      petState = hatchNewEgg(mealAtMilliseconds, [meal.tombstoneOrNull.petName]);
-    }
+    const hasGrown = stageOf(petState).stageName !== stageOf(petStateBeforeMeal).stageName;
     savePet();
     if (isCatchingUp) return;
     if (hasGrown) evolve(petStateBeforeMeal, meal.speech);
@@ -1162,12 +1148,21 @@ function activate(hlde) {
       return () => repaintListeners.delete(renderPane);
     }
   });
+  const startOverWithNewEgg = () => {
+    const burial = petState && startOver(petState, Date.now());
+    if (!burial) return say(`${petState?.petName ?? "Ducky"} is still alive.`);
+    graveyard = [burial.tombstone, ...graveyard];
+    void saveSetting(GRAVEYARD_SETTING_KEY, graveyard);
+    petState = burial.newPetState;
+    savePet();
+    say(`${burial.tombstone.petName} rests in the graveyard. A new egg appeared.`);
+  };
   const renamePet = (newPetName) => {
     petState = { ...petState, petName: newPetName };
     savePet();
     say(`I'm ${petState.petName} now.`);
   };
-  registerLivePane("pet", "Pet", (containerElement) => petState && renderPetStats(containerElement, petState, Date.now(), renamePet));
+  registerLivePane("pet", "Pet", (containerElement) => petState && renderPetStats(containerElement, petState, Date.now(), renamePet, () => void queueMeal(startOverWithNewEgg)));
   registerLivePane("graveyard", "Graveyard", (containerElement) => renderGraveyard(containerElement, graveyard));
   hlde.commands.register({ id: "show-stats", title: "Ducky: Show Stats", run: () => hlde.panes.open("pet") });
   hlde.commands.register({ id: "show-graveyard", title: "Ducky: Show Graveyard", run: () => hlde.panes.open("graveyard") });
@@ -1180,10 +1175,11 @@ function activate(hlde) {
       showOrHidePet();
     }
   });
+  hlde.commands.register({ id: "start-over", title: "Ducky: Start Over", run: () => void queueMeal(startOverWithNewEgg) });
   hlde.commands.register({ id: "rename", title: "Ducky: Rename", run: () => hlde.panes.open("pet") });
   hlde.agentTools.register({
     name: "status",
-    description: "How the developer's Ducky is doing. It eats HLDE's code-health verdict on each finished agent run: clean, small changes make it grow; duplication, scope creep, reinvented features and changes that fail the validator make it sick, then a ghost. Returns its stage, mood, health, happiness, XP and latest meals with what made it sick.",
+    description: "How the developer's Ducky is doing. It eats HLDE's code-health verdict on each finished agent run: clean, small changes make it grow; duplication, scope creep, reinvented features and changes that fail the validator make it sick, then kill it for good (only the developer can start over with a new egg). Returns its stage, mood, health, happiness, XP and latest meals with what made it sick.",
     inputSchema: { type: "object", properties: {} },
     // Waits for the saved pet to load, so an early call never sees an empty state.
     run: async () => {
