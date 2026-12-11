@@ -3,18 +3,12 @@
 export const STAGES = [
   { stageName: "egg", stageTitle: "Egg", minimumExperience: 0 },
   { stageName: "duckling", stageTitle: "Duckling", minimumExperience: 30 },
-  { stageName: "fledgling", stageTitle: "Fledgling", minimumExperience: 150 },
-  { stageName: "teen", stageTitle: "Teen", minimumExperience: 400 },
-  { stageName: "duck", stageTitle: "Duck", minimumExperience: 1000 },
-  { stageName: "graduate", stageTitle: "Graduate", minimumExperience: 1800 },
+  { stageName: "teen", stageTitle: "Teen", minimumExperience: 300 },
   // Then a consulting career, all the way up.
-  { stageName: "analyst", stageTitle: "Analyst", minimumExperience: 2800 },
-  { stageName: "consultant", stageTitle: "Consultant", minimumExperience: 4000 },
-  { stageName: "senior-consultant", stageTitle: "Senior Consultant", minimumExperience: 5500 },
-  { stageName: "manager", stageTitle: "Manager", minimumExperience: 7500 },
-  { stageName: "principal", stageTitle: "Principal", minimumExperience: 10000 },
-  { stageName: "partner", stageTitle: "Partner", minimumExperience: 13500 },
-  { stageName: "consultant-of-consultants", stageTitle: "Consultant of Consultants", minimumExperience: 18000 },
+  { stageName: "intern", stageTitle: "Intern", minimumExperience: 1000 },
+  { stageName: "consultant", stageTitle: "Consultant", minimumExperience: 3000 },
+  { stageName: "partner", stageTitle: "Partner", minimumExperience: 7000 },
+  { stageName: "consultant-of-consultants", stageTitle: "Consultant of Consultants", minimumExperience: 15000 },
 ];
 export const MAXIMUM_HEALTH = 100;
 export const MAXIMUM_HAPPINESS = 100;
@@ -41,13 +35,10 @@ const SLOP_CAUSES_BY_JUDGE_NAME = {
 const UNKNOWN_SLOP_CAUSE = "indigestion";
 // What it says on reaching each rank of its career.
 const PROMOTION_SPEECHES_BY_STAGE_NAME = {
-  graduate: (petName) => `${petName} graduated! Off to a consulting firm.`,
-  analyst: (petName) => `${petName} is an Analyst. Lanyard on, spreadsheets open.`,
-  consultant: (petName) => `${petName} made Consultant. Time for a framework.`,
-  "senior-consultant": (petName) => `${petName} made Senior Consultant. Let's circle back on that.`,
-  manager: (petName) => `${petName} made Manager. Back-to-back calls from here on.`,
-  principal: (petName) => `${petName} made Principal. The briefcase is real leather.`,
-  partner: (petName) => `${petName} made Partner. Sunglasses indoors now.`,
+  teen: (petName) => `${petName} is a teen now. The mohawk is not a phase.`,
+  intern: (petName) => `${petName} got an internship! Coffee run, anyone?`,
+  consultant: (petName) => `${petName} made Consultant. Next slide, please.`,
+  partner: (petName) => `${petName} made Partner. Meetings are on the yacht now.`,
   "consultant-of-consultants": (petName) => `${petName} is the Consultant of Consultants. Every consultant answers to this duck.`,
 };
 
